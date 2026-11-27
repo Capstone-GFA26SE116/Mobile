@@ -4,7 +4,6 @@ import '../../../core/constants/app_colors.dart';
 import '../../auth/screens/login_screen.dart';
 import '../data/profile_repository.dart';
 import '../models/profile_models.dart';
-import '../widgets/subscription_plans_sheet.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -44,7 +43,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _loadProfile() async {
     setState(() => _isLoading = true);
-    final profile = await _repository.getProfile();
+    late ProfileModel profile;
+    try {
+      profile = await _repository.getProfile();
+    } catch (_) {
+      if (mounted) setState(() { _profile = null; _isLoading = false; });
+      return;
+    }
     if (!mounted) return;
 
     setState(() {
@@ -116,6 +121,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         '${_workDayEnd.hour.toString().padLeft(2, '0')}:${_workDayEnd.minute.toString().padLeft(2, '0')}:00';
 
     final success = await _repository.updateSettings(
+      timeZone: _profile!.timeZone,
       workDayStart: startStr,
       workDayEnd: endStr,
       worksOnWeekend: _worksOnWeekend,
@@ -253,21 +259,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _openSubscriptionPlans() async {
-    if (_profile == null) return;
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => SubscriptionPlansSheet(
-        currentPlanName: _profile!.planName,
-        onPlanPurchased: () {
-          _loadProfile();
-        },
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -279,7 +270,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
-    final p = _profile!;
+    final p = _profile;
+    if (p == null) return Center(child: TextButton(
+      onPressed: _loadProfile, child: const Text('Could not load profile. Retry'),
+    ));
     final initials = p.fullName.trim().isNotEmpty
         ? p.fullName
             .trim()
@@ -443,104 +437,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // 2. Subscription Information Card (Connected to PayOS & Backend)
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.surfaceBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: const [
-                              Icon(Icons.workspace_premium_outlined, color: AppColors.warning, size: 20),
-                              SizedBox(width: 8),
-                              Text(
-                                'Current Plan',
-                                style: TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
-                            ),
-                            child: Text(
-                              p.planName,
-                              style: const TextStyle(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardBackground,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.surfaceBorder),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
-                            Icon(Icons.bolt_rounded, size: 16, color: AppColors.primary),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Upgrade your subscription to unlock full AI Copilot planning, automated schedule optimization, and unlimited projects.',
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: _openSubscriptionPlans,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: AppColors.onPrimary,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            elevation: 0,
-                          ),
-                          icon: const Icon(Icons.workspace_premium_rounded, size: 18),
-                          label: const Text(
-                            'View Plans & Upgrade (PayOS)',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                ListTile(
+                  leading: const Icon(Icons.workspace_premium_outlined),
+                  title: const Text('Current plan'),
+                  subtitle: Text(p.planName),
                 ),
-                const SizedBox(height: 14),
-
+                const Divider(),
                 // 3. Google Calendar Two-Way Synchronization
                 Container(
                   padding: const EdgeInsets.all(16),

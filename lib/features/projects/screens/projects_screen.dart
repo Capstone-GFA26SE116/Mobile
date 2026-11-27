@@ -1,3 +1,4 @@
+import '../../groups/screens/group_work_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -134,116 +135,20 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              // 1. Header (Eyebrow + Title + New Project button)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 7,
-                                height: 7,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.primary,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 7),
-                              const Text(
-                                'PROJECT WORKSPACE',
-                                style: TextStyle(
-                                  color: AppColors.primary,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'My Projects',
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.surfaceBorder),
-                            ),
-                            child: IconButton(
-                              icon: const Icon(
-                                Icons.people_outline,
-                                size: 20,
-                                color: AppColors.textPrimary,
-                              ),
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                      builder: (_) => const ClientsScreen()),
-                                );
-                              },
-                              tooltip: 'Clients & Accounts',
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                  color: AppColors.primary.withValues(alpha: 0.4)),
-                            ),
-                            child: IconButton(
-                              icon: const Icon(
-                                Icons.add,
-                                size: 20,
-                                color: AppColors.primary,
-                              ),
-                              onPressed: _handleCreateProject,
-                              tooltip: 'Create project',
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.surfaceBorder),
-                            ),
-                            child: IconButton(
-                              icon: const Icon(
-                                Icons.refresh,
-                                size: 20,
-                                color: AppColors.textMuted,
-                              ),
-                              onPressed: _loadProjects,
-                              tooltip: 'Refresh projects',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
+              SliverToBoxAdapter(child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 16, 8),
+                child: Row(children: [
+                  const Expanded(child: Text('My projects', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold))),
+                  IconButton(tooltip: 'Create project', icon: const Icon(Icons.add), onPressed: _handleCreateProject),
+                  PopupMenuButton<String>(tooltip: 'More project options', onSelected: (value) {
+                    Navigator.of(context).push(MaterialPageRoute(builder: (_) =>
+                      value == 'groups' ? const GroupWorkScreen() : const ClientsScreen()));
+                  }, itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'groups', child: Text('My group work')),
+                    PopupMenuItem(value: 'clients', child: Text('Clients')),
+                  ]),
+                ]),
+              )),
               // 2. Command Strip (Search Bar + Filter Chips)
               SliverToBoxAdapter(
                 child: Padding(
@@ -486,25 +391,17 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Projects and milestone roadmaps are created and managed on the Web hub.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
                         const SizedBox(height: 14),
                         OutlinedButton.icon(
-                          onPressed: _loadProjects,
+                          onPressed: _handleCreateProject,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.primary,
                             side: const BorderSide(
                               color: AppColors.surfaceBorder,
                             ),
                           ),
-                          icon: const Icon(Icons.refresh, size: 16),
-                          label: const Text('Refresh'),
+                          icon: const Icon(Icons.add, size: 16),
+                          label: const Text('Create project'),
                         ),
                       ],
                     ),

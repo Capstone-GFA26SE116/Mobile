@@ -148,20 +148,4 @@ class FocusRepository {
     }
   }
 
-  /// Fetch focus ambient audio tracks.
-  Future<List<FocusTrackItem>> getFocusTracks() async {
-    try {
-      final response = await _apiClient.dio.get(ApiEndpoints.focusTracks);
-      if (response.data is List) {
-        return (response.data as List)
-            .whereType<Map<String, dynamic>>()
-            .map((item) => FocusTrackItem.fromJson(item))
-            .toList();
-      }
-      return [];
-    } catch (_) {
-      return [];
-    }
-  }
 }
-

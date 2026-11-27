@@ -13,6 +13,9 @@ class DomainModel {
 }
 
 class OnboardingRequest {
+  final String timeZone;
+  final int defaultBufferMinutes;
+  final int reminderLeadMinutes;
   final String workDayStart;
   final String workDayEnd;
   final bool worksOnWeekend;
@@ -21,6 +24,9 @@ class OnboardingRequest {
   final String overrunLevel;
 
   OnboardingRequest({
+    required this.timeZone,
+    required this.defaultBufferMinutes,
+    required this.reminderLeadMinutes,
     required this.workDayStart,
     required this.workDayEnd,
     required this.worksOnWeekend,
@@ -31,12 +37,15 @@ class OnboardingRequest {
 
   Map<String, dynamic> toJson() {
     return {
+      'timeZone': timeZone,
+      'defaultBufferMinutes': defaultBufferMinutes,
+      'reminderLeadMinutes': reminderLeadMinutes,
       'workDayStart': workDayStart,
       'workDayEnd': workDayEnd,
       'worksOnWeekend': worksOnWeekend,
       'domainIds': domainIds,
       'productiveHours': productiveHours,
-      'overrunLevel': overrunLevel,
+      if (domainIds.isNotEmpty) 'overrunLevel': overrunLevel,
     };
   }
 }

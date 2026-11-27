@@ -1,3 +1,4 @@
+import '../../groups/screens/group_work_screen.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../dashboard/models/dashboard_models.dart';
@@ -375,6 +376,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   static const Set<String> _runningStatuses = {'Approved', 'Due', 'InProgress', 'Overrun'};
 
   bool _canAskForMoreTime(CalendarSlotModel slot) =>
+      slot.taskId != null && slot.groupTaskId == null &&
       slot.source.toLowerCase() == 'slot' &&
       slot.id.isNotEmpty &&
       !slot.id.startsWith('task_') &&
@@ -384,6 +386,16 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       DateTime.now().isAfter(slot.start);
 
   Future<void> _handleStartFocus(CalendarSlotModel slot) async {
+    if (slot.groupTaskId != null) {
+      Navigator.pop(context);
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GroupWorkScreen(slot: (
+        taskId: slot.groupTaskId!, subTaskId: slot.groupSubTaskId, slotId: slot.id, title: slot.title,
+      ))));
+      if (mounted) await _loadSchedule();
+      return;
+    }
+    final taskId = slot.taskId;
+    if (taskId == null || taskId.isEmpty) return;
     final controller = FocusSessionController();
     final durMinutes = slot.end.difference(slot.start).inMinutes;
 
@@ -398,9 +410,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
     try {
       Navigator.pop(context);
-      final taskId = (slot.taskId != null && slot.taskId!.isNotEmpty)
-          ? slot.taskId!
-          : slot.id;
 
       await controller.startSession(
         taskId: taskId,
@@ -462,7 +471,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           border: Border(top: BorderSide(color: AppColors.surfaceBorder)),
         ),
         child: SafeArea(
-          child: Column(
+          child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -613,6 +622,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   'Subtask',
                   slot.subTaskTitle!,
                 ),
+              if (slot.groupName != null) _buildDetailRow(Icons.groups_outlined, 'Group', slot.groupName!),
               if (slot.projectName != null && slot.projectName!.isNotEmpty)
                 _buildDetailRow(
                   Icons.folder_outlined,
@@ -665,6 +675,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 ),
 
               if (slot.source.toLowerCase() == 'slot' &&
+                  (slot.taskId != null || slot.groupTaskId != null) &&
                   (slot.status ?? '').toLowerCase() != 'done' &&
                   (slot.status ?? '').toLowerCase() != 'cancelled') ...[
                 const SizedBox(height: 16),
@@ -733,7 +744,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                       child: const Text('Close', style: TextStyle(color: AppColors.textPrimary)),
                     ),
                   ),
-                  if (slot.source.toLowerCase() == 'slot' && slot.id.isNotEmpty && !slot.id.startsWith('task_') && !slot.id.startsWith('deadline_')) ...[
+                  if (slot.groupTaskId == null && slot.source.toLowerCase() == 'slot' && slot.id.isNotEmpty && !slot.id.startsWith('task_') && !slot.id.startsWith('deadline_')) ...[
                     const SizedBox(width: 12),
                     Expanded(
                       flex: 2,
@@ -757,7 +768,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 ],
               ),
             ],
-          ),
+          )),
         ),
       ),
     );

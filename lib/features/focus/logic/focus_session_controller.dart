@@ -126,7 +126,6 @@ class FocusSessionController extends ChangeNotifier {
     String? subTaskId,
     String? scheduleSlotId,
     int? plannedDurationMinutes,
-    String? focusTrackId,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -137,7 +136,6 @@ class FocusSessionController extends ChangeNotifier {
         taskId: taskId,
         subTaskId: subTaskId,
         scheduleSlotId: scheduleSlotId,
-        focusTrackId: focusTrackId,
       );
 
       final response = await _repository.startSession(req);

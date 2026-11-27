@@ -1,3 +1,4 @@
+import '../../onboarding/screens/onboarding_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
@@ -66,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       Navigator.of(context)
-          .pushReplacement(MaterialPageRoute(builder: (_) => const AuthGate()));
+          .pushReplacement(MaterialPageRoute(builder: (_) => authResponse.isNewUser && authResponse.role != 'Admin' ? const OnboardingScreen() : const AuthGate()));
     } catch (e) {
       if (!mounted) return;
 

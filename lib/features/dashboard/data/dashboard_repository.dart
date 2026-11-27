@@ -111,6 +111,7 @@ class DashboardRepository {
       }
 
       final tags = <FocusSlotTag>[];
+      if (item.groupName != null) tags.add(FocusSlotTag(label: item.groupName!));
       if (src == 'google') {
         tags.add(const FocusSlotTag(label: 'Google Calendar', tone: 'muted'));
       }
@@ -147,6 +148,9 @@ class DashboardRepository {
 
       return FocusSlotItem(
         id: item.id,
+        groupTaskId: item.groupTaskId,
+        groupSubTaskId: item.groupSubTaskId,
+        groupName: item.groupName,
         taskId: item.taskId,
         subTaskId: item.subTaskId,
         start: startStr,

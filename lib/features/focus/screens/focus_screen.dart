@@ -19,16 +19,6 @@ class _FocusScreenState extends State<FocusScreen> {
 
   /// Below this screen height the companion would push the buttons off screen.
   static const double _companionMinHeight = 780;
-  bool _isPlayingMusic = false;
-  String _selectedTrack = 'Alpha Waves (Deep Work)';
-
-  final List<String> _tracks = [
-    'Alpha Waves (Deep Work)',
-    'Forest Rain Ambient',
-    'Lo-Fi Coding Beats',
-    'White Noise Generator',
-  ];
-
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -258,80 +248,6 @@ class _FocusScreenState extends State<FocusScreen> {
                   ),
 
                   const Spacer(flex: 2),
-
-                  // Ambient Focus Music Card
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardBackground,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.surfaceBorder),
-                    ),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          icon: Icon(
-                            _isPlayingMusic
-                                ? Icons.pause_circle_filled
-                                : Icons.play_circle_fill,
-                            color: AppColors.primary,
-                            size: 36,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _isPlayingMusic = !_isPlayingMusic;
-                            });
-                          },
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Ambient Audio',
-                                style: TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 11,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              DropdownButtonHideUnderline(
-                                child: DropdownButton<String>(
-                                  value: _selectedTrack,
-                                  isDense: true,
-                                  dropdownColor: AppColors.surfaceRaised,
-                                  icon: const Icon(Icons.arrow_drop_down,
-                                      color: AppColors.textMuted, size: 20),
-                                  items: _tracks.map((t) {
-                                    return DropdownMenuItem(
-                                      value: t,
-                                      child: Text(
-                                        t,
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    );
-                                  }).toList(),
-                                  onChanged: (val) {
-                                    if (val != null) {
-                                      setState(() => _selectedTrack = val);
-                                    }
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
 
                   // Bottom Action Buttons
                   Row(

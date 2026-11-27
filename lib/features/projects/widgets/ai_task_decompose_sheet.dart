@@ -64,36 +64,10 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
           _isLoading = false;
         });
       } else {
-        // Fallback default draft if response had text only
         setState(() {
-          _subtasks = [
-            CopilotSubtaskDraft(
-              title: 'Analyze requirements & scope',
-              minutes: 30,
-              order: 1,
-              reason: 'Preparation & specifications',
-            ),
-            CopilotSubtaskDraft(
-              title: 'Implement primary core module',
-              minutes: 45,
-              order: 2,
-              reason: 'Core business functionality',
-            ),
-            CopilotSubtaskDraft(
-              title: 'Integration & validation',
-              minutes: 30,
-              order: 3,
-              reason: 'Quality assurance',
-            ),
-          ];
-          _draft = CopilotDraft(
-            messageId: 'draft_${DateTime.now().millisecondsSinceEpoch}',
-            subtasks: _subtasks,
-            yourEstimateMinutes: widget.task.estimatedMinutes ?? 60,
-            adjustedMinutes: 105,
-            subtaskTotalMinutes: 105,
-            adjustedIsHint: true,
-          );
+          _draft = null;
+          _subtasks = [];
+          _errorMessage = response.text.isEmpty ? 'No subtasks suggested. Try another prompt.' : response.text;
           _isLoading = false;
         });
       }
@@ -107,13 +81,13 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
   }
 
   Future<void> _handleApply() async {
-    if (_subtasks.isEmpty) return;
+    final draft = _draft;
+    if (_subtasks.isEmpty || draft == null) return;
 
     setState(() => _isApplying = true);
 
     try {
-      final messageId = _draft?.messageId ?? 'draft_${DateTime.now().millisecondsSinceEpoch}';
-      await _repository.applyDraft(widget.task.id, messageId, _subtasks);
+      await _repository.applyDraft(widget.task.id, draft.messageId, _subtasks);
 
       if (!mounted) return;
       Navigator.pop(context); // close bottom sheet

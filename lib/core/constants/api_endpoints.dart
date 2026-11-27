@@ -47,11 +47,7 @@ class ApiEndpoints {
   static const String googleCalendarSync = '/api/google-calendar/sync';
   static const String googleCalendarEvents = '/api/google-calendar/events';
 
-  // Payments & Subscription Plans
-  static const String subscriptionPlans = '/api/subscription-plans';
-  static const String userSubscriptions = '/api/user-subscriptions';
-  static const String paymentsCheckout = '/api/payments/checkout';
-  static String paymentSync(String paymentId) => '/api/payments/$paymentId/sync';
+  // Current subscription
 
   // Focus Session (Timer & Real Time Tracking)
   static const String focusStart = '/api/focus/start';
@@ -61,7 +57,6 @@ class ApiEndpoints {
   static String focusConfirm(String sessionId) => '/api/focus/$sessionId/confirm';
   static const String focusSelfReport = '/api/focus/self-report';
   static String focusTimeSummary(String slotId) => '/api/focus/$slotId/time-summary';
-  static const String focusTracks = '/api/focus-tracks';
 
   // Notifications
   static const String notifications = '/api/notifications';

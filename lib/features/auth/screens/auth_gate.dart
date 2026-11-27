@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/network/api_client.dart';
@@ -40,6 +41,11 @@ class _AuthGateState extends State<AuthGate> {
       return;
     }
 
+    if (token.startsWith('demo_')) {
+      if (mounted) setState(() => _targetScreen = const MainShellScreen());
+      return;
+    }
+
     // 2. Verify token validity and onboarding status via /api/me
     try {
       final response = await _apiClient.dio.get(ApiEndpoints.me);
@@ -49,7 +55,8 @@ class _AuthGateState extends State<AuthGate> {
 
         if (mounted) {
           setState(() {
-            _targetScreen = isOnboardingCompleted
+            _targetScreen =
+                isOnboardingCompleted || response.data['role'] == 'Admin'
                 ? const MainShellScreen()
                 : const OnboardingScreen();
           });
@@ -69,23 +76,23 @@ class _AuthGateState extends State<AuthGate> {
         }
         return;
       }
-
-      // Network error / offline fallback: navigate to MainShell
-      if (mounted) {
-        setState(() {
-          _targetScreen = const MainShellScreen();
-        });
-      }
-      return;
     } catch (_) {
-      // Unexpected response: open the app, as before.
+      // Allow a retry when the server is temporarily unavailable.
     }
-
-    if (mounted) {
-      setState(() {
-        _targetScreen = const MainShellScreen();
-      });
-    }
+    if (mounted)
+      setState(
+        () => _targetScreen = Scaffold(
+          body: Center(
+            child: TextButton(
+              onPressed: () {
+                setState(() => _targetScreen = null);
+                _checkAuthState();
+              },
+              child: const Text('Could not load your profile. Retry'),
+            ),
+          ),
+        ),
+      );
   }
 
   @override
@@ -131,10 +138,7 @@ class _AuthGateState extends State<AuthGate> {
             const SizedBox(height: 8),
             const Text(
               'Cognitive Scheduling Engine',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
             ),
             const SizedBox(height: 36),
             const SizedBox(

@@ -1,3 +1,4 @@
+import '../../groups/screens/group_work_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -156,6 +157,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _handleStartFocus(FocusSlotItem slot) async {
+    if (slot.groupTaskId != null) {
+      Navigator.pop(context);
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GroupWorkScreen(slot: (
+        taskId: slot.groupTaskId!, subTaskId: slot.groupSubTaskId, slotId: slot.id, title: slot.title,
+      ))));
+      if (mounted) await _loadAllData();
+      return;
+    }
+    final taskId = slot.taskId;
+    if (taskId == null || taskId.isEmpty) return;
     final controller = FocusSessionController();
     final plannedMinutes = ((slot.endMs - slot.startMs) / 60000).round();
 
@@ -169,9 +180,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     try {
       Navigator.pop(context);
-      final taskId = (slot.taskId != null && slot.taskId!.isNotEmpty)
-          ? slot.taskId!
-          : slot.id;
 
       await controller.startSession(
         taskId: taskId,
@@ -201,6 +209,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _showSlotDetails(FocusSlotItem slot) {
     showModalBottomSheet(
+      isScrollControlled: true,
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
@@ -210,7 +219,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
-            child: Column(
+            child: SingleChildScrollView(child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -304,7 +313,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (slot.status != 'done') ...[
+                    if (slot.status != 'done' && (slot.taskId != null || slot.groupTaskId != null)) ...[
                       ElevatedButton.icon(
                         onPressed: () => _handleStartFocus(slot),
                         style: ElevatedButton.styleFrom(
@@ -383,7 +392,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ],
                 ),
               ],
-            ),
+            )),
           ),
         );
       },

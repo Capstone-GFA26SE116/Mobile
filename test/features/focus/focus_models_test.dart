@@ -8,14 +8,13 @@ void main() {
         taskId: 'task-123',
         subTaskId: 'sub-456',
         scheduleSlotId: 'slot-789',
-        focusTrackId: 'track-1',
       );
 
       final json = req.toJson();
       expect(json['taskId'], 'task-123');
       expect(json['subTaskId'], 'sub-456');
       expect(json['scheduleSlotId'], 'slot-789');
-      expect(json['focusTrackId'], 'track-1');
+      expect(json.containsKey('focusTrackId'), isFalse);
     });
 
     test('FocusStartResponse deserializes correctly', () {

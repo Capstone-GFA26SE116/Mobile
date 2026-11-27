@@ -53,9 +53,23 @@ class ApiClient {
     if (error is DioException) {
       final responseData = error.response?.data;
       if (responseData is Map) {
+        if (responseData['code'] == 'SLOT_OVERLAP') {
+          final details = responseData['details'];
+          final overlaps = details is Map ? details['overlaps'] : null;
+          final names = <String>{};
+          if (overlaps is List) {
+            for (final item in overlaps.whereType<Map>()) {
+              final slot = item['with'] is Map ? item['with'] as Map : item;
+              if (slot['taskTitle'] is String) names.add(slot['taskTitle'] as String);
+            }
+          }
+          return names.isEmpty ? (responseData['message'] ?? 'This time is already booked.').toString()
+              : 'Time overlaps with ${names.join(', ')}. Choose another time.';
+        }
         if (responseData['message'] != null) {
           return responseData['message'].toString();
         }
+        if (responseData['detail'] is String) return responseData['detail'] as String;
         if (responseData['error'] != null) {
           return responseData['error'].toString();
         }

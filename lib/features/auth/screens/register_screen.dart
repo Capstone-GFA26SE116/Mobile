@@ -1,3 +1,4 @@
+import '../../onboarding/screens/onboarding_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
@@ -55,7 +56,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const AuthGate()),
+        MaterialPageRoute(builder: (_) => authResponse.isNewUser && authResponse.role != 'Admin' ? const OnboardingScreen() : const AuthGate()),
         (route) => false,
       );
     } catch (e) {

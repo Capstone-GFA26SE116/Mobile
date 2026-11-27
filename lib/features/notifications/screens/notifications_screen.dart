@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../focus/logic/focus_session_controller.dart';
 import '../../focus/screens/focus_screen.dart';
+import '../../groups/screens/group_work_screen.dart';
+import '../../schedule/screens/schedule_screen.dart';
 import '../logic/notification_controller.dart';
 import '../models/notification_models.dart';
 
@@ -33,38 +35,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return '${dt.day}/${dt.month}/${dt.year}';
   }
 
-  Future<void> _handleStartFromNotification(NotificationItem item) async {
-    final focusCtrl = FocusSessionController();
-
-    if (focusCtrl.isRunning) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'A focus session is already running.',
-            style: TextStyle(color: AppColors.textPrimary),
-          ),
-          backgroundColor: AppColors.warningTint,
-        ),
-      );
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const FocusScreen()),
-      );
-      return;
+  Future<void> _openWork(NotificationItem item) async {
+    if (!item.isRead) await _controller.markAsRead(item.id);
+    if (!mounted) return;
+    final Widget screen;
+    if (item.groupTaskId != null) {
+      screen = const GroupWorkScreen();
+    } else if (FocusSessionController().isRunning) {
+      screen = const FocusScreen();
+    } else {
+      screen = const ScheduleScreen();
     }
-
-    try {
-      await _controller.markAsRead(item.id);
-      // If notification has a scheduleSlotId, we can find its task or start directly
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Starting focus for "${item.title}"...',
-            style: const TextStyle(color: AppColors.textPrimary),
-          ),
-          backgroundColor: AppColors.primaryTint,
-        ),
-      );
-    } catch (_) {}
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
   @override
@@ -355,10 +337,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       ),
                     ),
 
-                    if (isPrompt || item.scheduleSlotId != null) ...[
+                    if (isPrompt || item.scheduleSlotId != null || item.groupTaskId != null) ...[
                       const SizedBox(height: 10),
                       ElevatedButton.icon(
-                        onPressed: () => _handleStartFromNotification(item),
+                        onPressed: () => _openWork(item),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: AppColors.background,
@@ -370,10 +352,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
-                        icon: const Icon(Icons.play_arrow, size: 16),
-                        label: const Text(
-                          'Start Focus Now',
-                          style: TextStyle(
+                        icon: const Icon(Icons.arrow_forward, size: 16),
+                        label: Text(
+                          item.groupTaskId != null ? 'View group work' : FocusSessionController().isRunning ? 'Open timer' : 'View schedule',
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),

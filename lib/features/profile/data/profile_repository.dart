@@ -19,23 +19,10 @@ class ProfileRepository {
       if (response.statusCode == 200 && response.data != null) {
         return ProfileModel.fromJson(response.data as Map<String, dynamic>);
       }
-    } catch (_) {}
-
-    return ProfileModel(
-      id: 'local_user',
-      email: 'user@metanoia.io',
-      fullName: 'Metanoia Member',
-      role: 'Pro Member',
-      timeZone: 'Asia/Ho_Chi_Minh',
-      workDayStart: '08:00:00',
-      workDayEnd: '18:00:00',
-      worksOnWeekend: false,
-      defaultBufferMinutes: 15,
-      reminderLeadMinutes: 10,
-      onboardingCompleted: true,
-      planName: 'Pro Tier (AI Enabled)',
-      googleCalendarStatus: 'Active',
-    );
+    } on DioException catch (e) {
+      throw Exception(ApiClient.extractErrorMessage(e));
+    }
+    throw Exception('Could not load profile.');
   }
 
   Future<bool> updateProfile(String fullName) async {
@@ -51,6 +38,7 @@ class ProfileRepository {
   }
 
   Future<bool> updateSettings({
+    required String timeZone,
     required String workDayStart,
     required String workDayEnd,
     required bool worksOnWeekend,
@@ -61,6 +49,7 @@ class ProfileRepository {
       final response = await _apiClient.dio.put(
         ApiEndpoints.meSettings,
         data: {
+          'timeZone': timeZone,
           'workDayStart': workDayStart,
           'workDayEnd': workDayEnd,
           'worksOnWeekend': worksOnWeekend,
@@ -71,100 +60,6 @@ class ProfileRepository {
       return response.statusCode == 200;
     } catch (_) {
       return false;
-    }
-  }
-
-  Future<List<SubscriptionPlanItem>> getSubscriptionPlans() async {
-    try {
-      final response = await _apiClient.dio.get(ApiEndpoints.subscriptionPlans);
-      if (response.statusCode == 200 && response.data != null) {
-        final list = response.data as List<dynamic>;
-        if (list.isNotEmpty) {
-          return list
-              .map((e) => SubscriptionPlanItem.fromJson(e as Map<String, dynamic>))
-              .where((p) => p.isActive)
-              .toList();
-        }
-      }
-    } catch (_) {}
-
-    // Fallback plans matching Web Frontend Pricing
-    return [
-      SubscriptionPlanItem(
-        id: 'starter',
-        code: 'STARTER',
-        name: 'Starter Plan',
-        priceVnd: 0,
-        billingCycle: 'Lifetime',
-        description: 'Best for individuals getting started with cognitive workflow optimization.',
-        features: [
-          'Sync 1 Google Calendar account',
-          'Track personal Kbias factor',
-          'Up to 3 active projects',
-          'AI Copilot (5 requests / day)',
-        ],
-      ),
-      SubscriptionPlanItem(
-        id: 'pro',
-        code: 'PRO',
-        name: 'Pro Plan',
-        priceVnd: 149000,
-        billingCycle: 'month',
-        description: 'Full Neural Engine v2.4 power and unlimited Deep Work protection.',
-        features: [
-          'Unlimited projects & tasks',
-          'Automated AI Schedule Propose',
-          'Self-adaptive buffer & duration learning',
-          'Unlimited AI Copilot task breakdown',
-          'Multi-channel biological buffer support',
-        ],
-        isPopular: true,
-      ),
-      SubscriptionPlanItem(
-        id: 'team',
-        code: 'TEAM',
-        name: 'Team Plan',
-        priceVnd: 399000,
-        billingCycle: 'month',
-        description: 'Coordinate cognitive work across teams and reduce collaborative overhead.',
-        features: [
-          'All features of Pro Plan',
-          'Smart team resource allocation',
-          'Weekly/monthly cognitive velocity reports',
-          'Dedicated SLA & 24/7 priority support',
-        ],
-      ),
-    ];
-  }
-
-  Future<CheckoutResultModel> checkoutPayOs(String planId) async {
-    try {
-      final response = await _apiClient.dio.post(
-        ApiEndpoints.paymentsCheckout,
-        data: {'planId': planId},
-      );
-      if (response.statusCode == 200 && response.data != null) {
-        return CheckoutResultModel.fromJson(response.data as Map<String, dynamic>);
-      }
-      throw Exception('Failed to generate payment checkout link');
-    } on DioException catch (e) {
-      final msg = ApiClient.extractErrorMessage(e);
-      throw Exception('Payment error: $msg');
-    }
-  }
-
-  Future<PaymentSyncResultModel> syncPayment(String paymentId) async {
-    try {
-      final response = await _apiClient.dio.post(
-        ApiEndpoints.paymentSync(paymentId),
-      );
-      if (response.statusCode == 200 && response.data != null) {
-        return PaymentSyncResultModel.fromJson(response.data as Map<String, dynamic>);
-      }
-      throw Exception('Failed to synchronize payment state');
-    } on DioException catch (e) {
-      final msg = ApiClient.extractErrorMessage(e);
-      throw Exception('Payment sync error: $msg');
     }
   }
 

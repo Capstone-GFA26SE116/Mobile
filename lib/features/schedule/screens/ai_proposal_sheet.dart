@@ -7,11 +7,13 @@ import '../models/schedule_models.dart';
 class AiProposalSheet extends StatefulWidget {
   final AiProposalResponse proposal;
   final VoidCallback onApproved;
+  final ScheduleRepository? repository;
 
   const AiProposalSheet({
     super.key,
     required this.proposal,
     required this.onApproved,
+    this.repository,
   });
 
   @override
@@ -19,63 +21,27 @@ class AiProposalSheet extends StatefulWidget {
 }
 
 class _AiProposalSheetState extends State<AiProposalSheet> {
-  final ScheduleRepository _repo = ScheduleRepository();
+  late final _repo = widget.repository ?? ScheduleRepository();
   bool _isApproving = false;
-  final Set<int> _selectedIndices = {};
+  String? _error;
 
-  @override
-  void initState() {
-    super.initState();
-    // By default, select all proposed slots
-    for (int i = 0; i < widget.proposal.slots.length; i++) {
-      _selectedIndices.add(i);
-    }
-  }
-
-  Future<void> _handleApprove() async {
-    if (_selectedIndices.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select at least one slot to approve.'),
-          backgroundColor: AppColors.warning,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    setState(() => _isApproving = true);
-
+  Future<void> _approve() async {
+    final id = widget.proposal.proposalId;
+    if (id == null || _isApproving) return;
+    setState(() {
+      _isApproving = true;
+      _error = null;
+    });
     try {
-      final selectedSlots = [
-        for (int i = 0; i < widget.proposal.slots.length; i++)
-          if (_selectedIndices.contains(i)) widget.proposal.slots[i]
-      ];
-
-      // Apply selected slots directly to the calendar
-      await _repo.applyProposalSlotsDirectly(selectedSlots);
-
+      await _repo.approveProposal(id);
       if (!mounted) return;
       widget.onApproved();
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${selectedSlots.length} focus slots applied to your schedule!',
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
-          backgroundColor: AppColors.danger,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      Navigator.pop(context);
+    } catch (error) {
+      if (mounted)
+        setState(
+          () => _error = error.toString().replaceFirst('Exception: ', ''),
+        );
     } finally {
       if (mounted) setState(() => _isApproving = false);
     }
@@ -83,361 +49,85 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final p = widget.proposal;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Drag handle
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceBorder,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Header
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.auto_awesome,
-                  color: AppColors.primary,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'AI Schedule Proposal',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: p.isFeasible
-                      ? AppColors.primary.withValues(alpha: 0.15)
-                      : AppColors.danger.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  p.isFeasible ? 'Feasible' : 'Tight Schedule',
-                  style: TextStyle(
-                    color: p.isFeasible
-                        ? AppColors.primary
-                        : AppColors.danger,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // AI Explanation Card
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.2),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final proposal = widget.proposal;
+    final slots = proposal.slots
+        .where((s) => s.status.toLowerCase() == 'proposed')
+        .toList();
+    final local = MaterialLocalizations.of(context);
+    return SafeArea(
+      child: FractionallySizedBox(
+        heightFactor: .8,
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(
-                  Icons.psychology,
-                  color: AppColors.primary,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    p.explanation.isNotEmpty
-                        ? p.explanation
-                        : 'AI scheduled your flexible tasks into optimal focus windows based on deadlines and working hours.',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12.5,
-                      height: 1.4,
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Review schedule',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: _isApproving
+                          ? null
+                          : () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      if (proposal.explanation.isNotEmpty)
+                        Text(proposal.explanation),
+                      for (final warning in proposal.warnings)
+                        ListTile(
+                          leading: const Icon(Icons.info_outline),
+                          title: Text(warning.message),
+                        ),
+                      for (final slot in slots)
+                        ListTile(
+                          title: Text(slot.taskTitle ?? 'Focus session'),
+                          subtitle: Text(
+                            '${local.formatShortDate(slot.start)} · ${TimeOfDay.fromDateTime(slot.start).format(context)} – ${TimeOfDay.fromDateTime(slot.end).format(context)}'
+                            '${slot.explanation == null ? '' : '\n${slot.explanation}'}',
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (_error != null)
+                  Text(
+                    _error!,
+                    style: const TextStyle(color: AppColors.danger),
+                  ),
+                FilledButton(
+                  onPressed:
+                      _isApproving ||
+                          slots.isEmpty ||
+                          proposal.proposalId == null
+                      ? null
+                      : _approve,
+                  child: Text(
+                    _isApproving
+                        ? 'Approving…'
+                        : 'Approve schedule (${slots.length})',
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
-
-          // Warnings if any
-          if (p.warnings.isNotEmpty) ...[
-            ...p.warnings.map((w) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.warning.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColors.warning.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.warning_amber,
-                      color: AppColors.warning,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        w.message,
-                        style: const TextStyle(
-                          color: AppColors.warning,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-            const SizedBox(height: 6),
-          ],
-
-          // Subheader & Selection toggle
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Proposed Slots (${_selectedIndices.length}/${p.slots.length} selected)',
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              InkWell(
-                onTap: () {
-                  setState(() {
-                    if (_selectedIndices.length == p.slots.length) {
-                      _selectedIndices.clear();
-                    } else {
-                      for (int i = 0; i < p.slots.length; i++) {
-                        _selectedIndices.add(i);
-                      }
-                    }
-                  });
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Text(
-                    _selectedIndices.length == p.slots.length ? 'Deselect All' : 'Select All',
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // Proposed slots list with checkboxes
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.34,
-            ),
-            child: ListView.separated(
-              shrinkWrap: true,
-              itemCount: p.slots.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final s = p.slots[index];
-                final isSelected = _selectedIndices.contains(index);
-                final start =
-                    '${s.start.hour.toString().padLeft(2, '0')}:${s.start.minute.toString().padLeft(2, '0')}';
-                final end =
-                    '${s.end.hour.toString().padLeft(2, '0')}:${s.end.minute.toString().padLeft(2, '0')}';
-
-                return InkWell(
-                  onTap: () {
-                    setState(() {
-                      if (isSelected) {
-                        _selectedIndices.remove(index);
-                      } else {
-                        _selectedIndices.add(index);
-                      }
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primaryTint : AppColors.surface,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isSelected ? AppColors.primary.withValues(alpha: 0.6) : AppColors.surfaceBorder,
-                      ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Checkbox
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2, right: 10),
-                          child: Icon(
-                            isSelected ? Icons.check_box : Icons.check_box_outline_blank,
-                            color: isSelected ? AppColors.primary : AppColors.textMuted,
-                            size: 20,
-                          ),
-                        ),
-                        // Slot details
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    '${s.start.day}/${s.start.month} • $start - $end (${s.proposedMinutes}m)',
-                                    style: TextStyle(
-                                      color: isSelected ? AppColors.textPrimary : AppColors.textMuted,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary.withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: const Text(
-                                      'AI Slot',
-                                      style: TextStyle(
-                                        color: AppColors.primary,
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (s.taskTitle != null && s.taskTitle!.isNotEmpty) ...[
-                                const SizedBox(height: 3),
-                                Text(
-                                  s.taskTitle!,
-                                  style: TextStyle(
-                                    color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                              if (s.explanation != null && s.explanation!.isNotEmpty) ...[
-                                const SizedBox(height: 3),
-                                Text(
-                                  s.explanation!,
-                                  style: const TextStyle(
-                                    color: AppColors.textMuted,
-                                    fontSize: 11.5,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          // Actions: Discard (Back out safely) or Approve Selected
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _isApproving ? null : () => Navigator.of(context).pop(),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.surfaceBorder),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: const Text(
-                    'Discard',
-                    style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: ElevatedButton(
-                  onPressed: _isApproving || _selectedIndices.isEmpty ? null : _handleApprove,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: _isApproving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            color: AppColors.primary,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : Text(
-                          'Approve (${_selectedIndices.length} Slots)',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-        ],
+        ),
       ),
     );
   }

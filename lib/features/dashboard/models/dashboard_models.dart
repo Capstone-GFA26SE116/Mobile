@@ -58,6 +58,9 @@ class CalendarSlotModel {
   final bool isAllDay;
   final String? status; // "Proposed", "Approved", "Done", "Skipped", "Cancelled"
   final String? taskId;
+  final String? groupTaskId;
+  final String? groupSubTaskId;
+  final String? groupName;
   final String? subTaskId;
   final String? projectId;
   final String? subTaskTitle;
@@ -79,6 +82,9 @@ class CalendarSlotModel {
     required this.isAllDay,
     this.status,
     this.taskId,
+    this.groupTaskId,
+    this.groupSubTaskId,
+    this.groupName,
     this.subTaskId,
     this.projectId,
     this.subTaskTitle,
@@ -101,6 +107,9 @@ class CalendarSlotModel {
       end: DateTime.tryParse(json['end'] as String? ?? '')?.toLocal() ?? DateTime.now().add(const Duration(hours: 1)),
       isAllDay: json['isAllDay'] as bool? ?? false,
       status: json['status'] as String?,
+      groupTaskId: json['groupTaskId'] as String?,
+      groupSubTaskId: json['groupSubTaskId'] as String?,
+      groupName: json['groupName'] as String?,
       taskId: json['taskId'] as String?,
       subTaskId: json['subTaskId'] as String?,
       projectId: json['projectId'] as String?,
@@ -127,6 +136,9 @@ class FocusSlotTag {
 class FocusSlotItem {
   final String id;
   final String? taskId;
+  final String? groupTaskId;
+  final String? groupSubTaskId;
+  final String? groupName;
   final String? subTaskId;
   final String start;
   final String end;
@@ -142,6 +154,9 @@ class FocusSlotItem {
   const FocusSlotItem({
     required this.id,
     this.taskId,
+    this.groupTaskId,
+    this.groupSubTaskId,
+    this.groupName,
     this.subTaskId,
     required this.start,
     required this.end,
@@ -163,6 +178,9 @@ class FocusSlotItem {
   }) {
     return FocusSlotItem(
       id: id,
+      groupTaskId: groupTaskId,
+      groupSubTaskId: groupSubTaskId,
+      groupName: groupName,
       taskId: taskId ?? this.taskId,
       subTaskId: subTaskId ?? this.subTaskId,
       start: start,

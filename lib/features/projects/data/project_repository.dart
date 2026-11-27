@@ -118,42 +118,12 @@ class ProjectRepository {
         data: data,
       );
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final task = TaskModel.fromJson(response.data as Map<String, dynamic>);
-
-        // Auto-create schedule slot if task has deadline or fixedStart/fixedEnd (Frontend parity)
-        final hasDeadline = task.deadline != null;
-        final hasFixedTime = task.fixedStart != null && task.fixedEnd != null;
-        if (hasDeadline || hasFixedTime) {
-          final slotData = {
-            'subTaskId': null,
-            'startTime': (task.fixedStart ?? task.deadline ?? DateTime.now()).toUtc().toIso8601String(),
-            'endTime': (task.fixedEnd ?? task.deadline ?? DateTime.now().add(const Duration(hours: 1))).toUtc().toIso8601String(),
-            'originalStartTime': task.deadline?.toUtc().toIso8601String(),
-            'isManualOverride': false,
-            'kbiasUsed': 0,
-            'explanation': 'Auto-scheduled from task creation',
-            'status': 'scheduled',
-          };
-          createScheduleSlot(task.id, slotData);
-        }
-
-        return task;
+        return TaskModel.fromJson(response.data as Map<String, dynamic>);
       }
       throw Exception('Failed to create task');
     } on DioException catch (e) {
       final msg = ApiClient.extractErrorMessage(e);
       throw Exception('Failed to create task: $msg');
-    }
-  }
-
-  Future<void> createScheduleSlot(String taskId, Map<String, dynamic> data) async {
-    try {
-      await _apiClient.dio.post(
-        ApiEndpoints.taskScheduleSlots(taskId),
-        data: data,
-      );
-    } catch (_) {
-      // Ignored if auto-schedule fails
     }
   }
 

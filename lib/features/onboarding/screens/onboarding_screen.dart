@@ -16,6 +16,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   TimeOfDay _startTime = const TimeOfDay(hour: 8, minute: 0);
   TimeOfDay _endTime = const TimeOfDay(hour: 18, minute: 0);
+  String _zone = 'Asia/Ho_Chi_Minh';
+  int? _buffer = 15;
+  int? _reminder = 15;
   bool _worksOnWeekend = false;
 
   List<DomainModel> _availableDomains = [];
@@ -39,9 +42,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (mounted) {
         setState(() {
           _availableDomains = domains;
-          if (domains.isNotEmpty) {
-            _selectedDomainIds.add(domains.first.id);
-          }
+
           _isLoadingDomains = false;
         });
       }
@@ -55,10 +56,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _handleSubmit() async {
-    if (_selectedDomainIds.isEmpty) {
+    if (_zone.trim().isEmpty || [_buffer, _reminder].any((v) => v == null || v < 0 || v > 120) || _endTime.compareTo(_startTime) <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select at least 1 work domain.'),
+          content: Text('Enter a time zone, an end time after the start, and 0–120 minutes for each interval.'),
           backgroundColor: AppColors.warning,
         ),
       );
@@ -71,6 +72,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     try {
       final req = OnboardingRequest(
+        timeZone: _zone.trim(),
+        defaultBufferMinutes: _buffer!,
+        reminderLeadMinutes: _reminder!,
         workDayStart:
             '${_startTime.hour.toString().padLeft(2, '0')}:${_startTime.minute.toString().padLeft(2, '0')}:00',
         workDayEnd:
@@ -129,6 +133,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              TextFormField(
+                initialValue: _zone,
+                decoration: const InputDecoration(labelText: 'Time zone (IANA)', hintText: 'Asia/Ho_Chi_Minh'),
+                onChanged: (value) => _zone = value,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                initialValue: '15', keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Break between tasks (minutes)'),
+                onChanged: (value) => _buffer = int.tryParse(value),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                initialValue: '15', keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Remind me before a task (minutes)'),
+                onChanged: (value) => _reminder = int.tryParse(value),
+              ),
+              const SizedBox(height: 16),
               _buildSectionCard(
                 title: '1. Typical Working Hours',
                 subtitle:
@@ -189,9 +211,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
               const SizedBox(height: 16),
               _buildSectionCard(
-                title: '2. Primary Work Domains',
+                title: '2. Work domains (optional)',
                 subtitle:
-                    'METANOIA learns your estimation bias factor (Kbias) per domain.',
+                    'Choose the kinds of work you want more accurate estimates for.',
                 child: _isLoadingDomains
                     ? const Center(
                         child: Padding(
@@ -284,7 +306,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              _buildSectionCard(
+              if (_selectedDomainIds.isNotEmpty) _buildSectionCard(
                 title: '4. Do you frequently overrun your estimated time?',
                 subtitle:
                     'Self-assessment to calibrate initial Kbias factor.',

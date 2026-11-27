@@ -41,7 +41,11 @@ dependencies:
   url_launcher: ^6.3.0
   flutter_dotenv: ^6.0.1
   flutter_inappwebview: ^6.2.0-beta.3
-  flutter_tts: ^4.2.5
+  # Upstream PR 643 migrates 4.2.5 to built-in Kotlin on Android.
+  flutter_tts:
+    git:
+      url: https://github.com/aki1770-del/flutter_tts.git
+      ref: 9a04639faf458bf1880489898a701b055b8e59e9
   speech_to_text: ^7.5.0
 
 dev_dependencies:
