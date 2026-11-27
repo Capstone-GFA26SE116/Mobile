@@ -28,7 +28,7 @@ class MetanoiaLogo extends StatelessWidget {
           const Text(
             'METANOIA',
             style: TextStyle(
-              color: Colors.white,
+              color: AppColors.textPrimary,
               fontSize: 18,
               fontWeight: FontWeight.bold,
               letterSpacing: 1.2,
@@ -50,21 +50,9 @@ class _MetanoiaLogoPainter extends CustomPainter {
     final center = const Offset(18, 20);
     const radius = 14.0;
 
-    // Gradient stroke for arc
     final rect = Rect.fromCircle(center: center, radius: radius);
-    final gradient = const SweepGradient(
-      startAngle: 0.0,
-      endAngle: math.pi * 2,
-      colors: [
-        AppColors.voltagentPrimary,
-        AppColors.voltagentPrimarySoft,
-        AppColors.voltagentPrimaryDeep,
-        AppColors.voltagentPrimary,
-      ],
-    ).createShader(rect);
-
     final arcPaint = Paint()
-      ..shader = gradient
+      ..color = AppColors.primary
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.0
       ..strokeCap = StrokeCap.round;
@@ -80,7 +68,7 @@ class _MetanoiaLogoPainter extends CustomPainter {
 
     // Draw evolution arrow at arc head
     final arrowPaint = Paint()
-      ..color = AppColors.voltagentPrimary
+      ..color = AppColors.primary
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.0
       ..strokeCap = StrokeCap.round
@@ -95,7 +83,7 @@ class _MetanoiaLogoPainter extends CustomPainter {
 
     // Draw core consciousness dot
     final dotPaint = Paint()
-      ..color = AppColors.voltagentPrimary
+      ..color = AppColors.primary
       ..style = PaintingStyle.fill;
 
     canvas.drawCircle(center, 3.0, dotPaint);

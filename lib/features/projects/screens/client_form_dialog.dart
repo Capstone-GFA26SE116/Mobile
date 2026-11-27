@@ -83,7 +83,7 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.danger,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -269,7 +269,7 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
                         onPressed: _isSubmitting ? null : _handleSubmit,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
-                          foregroundColor: const Color(0xFF101010),
+                          foregroundColor: AppColors.background,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
@@ -283,7 +283,7 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                      Color(0xFF101010)),
+                                      AppColors.background),
                                 ),
                               )
                             : Text(
@@ -309,12 +309,12 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF666666), fontSize: 13),
+      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
       prefixIcon: prefixIcon != null
           ? Icon(prefixIcon, size: 18, color: AppColors.textMuted)
           : null,
       filled: true,
-      fillColor: const Color(0xFF1A1A1A),
+      fillColor: AppColors.cardBackground,
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(

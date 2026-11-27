@@ -59,7 +59,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please select at least 1 work domain.'),
-          backgroundColor: Colors.orange,
+          backgroundColor: AppColors.warning,
         ),
       );
       return;
@@ -94,7 +94,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString().replaceAll('Exception: ', '')),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ),
       );
     } finally {
@@ -252,10 +252,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     return ChoiceChip(
                       label: Text('${hour.toString().padLeft(2, '0')}:00'),
                       selected: selected,
-                      selectedColor: AppColors.accentGreen.withValues(alpha: 0.2),
+                      selectedColor: AppColors.primary.withValues(alpha: 0.2),
                       labelStyle: TextStyle(
                         color: selected
-                            ? AppColors.accentGreen
+                            ? AppColors.primary
                             : AppColors.textSecondary,
                         fontSize: 12,
                         fontWeight:
@@ -266,7 +266,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         borderRadius: BorderRadius.circular(8),
                         side: BorderSide(
                           color: selected
-                              ? AppColors.accentGreen
+                              ? AppColors.primary
                               : AppColors.surfaceBorder,
                         ),
                       ),
@@ -306,7 +306,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  elevation: 4,
                 ),
                 child: _isSubmitting
                     ? const SizedBox(
@@ -314,7 +313,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         width: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          color: AppColors.primary,
                         ),
                       )
                     : const Text(

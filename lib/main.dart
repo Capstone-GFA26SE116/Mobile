@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'core/constants/app_colors.dart';
+
+import 'core/theme/app_theme.dart';
 import 'features/auth/screens/auth_gate.dart';
 
 void main() async {
@@ -21,17 +23,10 @@ class MetanoiaApp extends StatelessWidget {
     return MaterialApp(
       title: 'Metanoia',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: AppColors.background,
-        colorScheme: const ColorScheme.dark(
-          primary: AppColors.primary,
-          secondary: AppColors.primarySoft,
-          surface: AppColors.surface,
-          onPrimary: AppColors.onPrimary,
-          onSurface: AppColors.textPrimary,
-        ),
-        fontFamily: 'Roboto',
+      theme: AppTheme.light,
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.systemOverlay,
+        child: child!,
       ),
       home: const AuthGate(),
     );

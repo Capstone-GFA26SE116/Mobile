@@ -117,7 +117,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
         ),
         title: Row(
           children: const [
-            Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 24),
+            Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 24),
             SizedBox(width: 10),
             Text('Remove Client', style: TextStyle(color: AppColors.textPrimary)),
           ],
@@ -138,7 +138,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E1E22),
+                color: AppColors.cardBackground,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: AppColors.surfaceBorder),
               ),
@@ -172,7 +172,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFB3261E),
+              backgroundColor: AppColors.danger,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
@@ -200,7 +200,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(e.toString().replaceAll('Exception: ', '')),
-              backgroundColor: Colors.redAccent,
+              backgroundColor: AppColors.danger,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -291,7 +291,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                     },
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                    icon: const Icon(Icons.delete_outline, color: AppColors.danger, size: 20),
                     tooltip: 'Delete Client',
                     onPressed: () {
                       Navigator.pop(ctx);
@@ -369,7 +369,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1B1B1E),
+                    color: AppColors.cardBackground,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.surfaceBorder),
                   ),
@@ -410,7 +410,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF161618),
+                    color: AppColors.cardBackground,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.surfaceBorder),
                   ),
@@ -445,7 +445,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1A1A1D),
+                            color: AppColors.cardBackground,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: AppColors.surfaceBorder),
                           ),
@@ -533,7 +533,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   onChanged: (val) => setState(() => _searchQuery = val),
                   decoration: InputDecoration(
                     hintText: 'Search clients by name, email, phone...',
-                    hintStyle: const TextStyle(color: Color(0xFF666666), fontSize: 13),
+                    hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
                     prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textMuted),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -634,7 +634,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                                         onPressed: _handleCreateClient,
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: AppColors.primary,
-                                          foregroundColor: const Color(0xFF101010),
+                                          foregroundColor: AppColors.background,
                                           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                         ),
@@ -721,7 +721,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1E1E22),
+                    color: AppColors.cardBackground,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.surfaceBorder),
                   ),
@@ -740,7 +740,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
             if ((client.phone != null && client.phone!.isNotEmpty) ||
                 (client.notes != null && client.notes!.isNotEmpty)) ...[
               const SizedBox(height: 12),
-              const Divider(color: Color(0xFF222222), height: 1),
+              const Divider(color: AppColors.surfaceBorder, height: 1),
               const SizedBox(height: 10),
               Row(
                 children: [

@@ -47,12 +47,12 @@ class _FocusScreenState extends State<FocusScreen> {
         final roomForCompanion =
             MediaQuery.sizeOf(context).height >= _companionMinHeight;
         final accentColor =
-            isOverrun ? const Color(0xFFFF6B6B) : AppColors.primary;
+            isOverrun ? AppColors.danger : AppColors.primary;
         final title = _controller.currentSession?.taskTitle ?? 'Focus Session';
         final subtask = _controller.currentSession?.subTaskTitle;
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0D0D0E),
+          backgroundColor: AppColors.background,
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
@@ -102,12 +102,12 @@ class _FocusScreenState extends State<FocusScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1B1B1E),
+                      color: AppColors.cardBackground,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: isOverrun
-                            ? const Color(0xFF552222)
-                            : const Color(0xFF28392F),
+                            ? AppColors.dangerBorder
+                            : AppColors.surfaceBorder,
                       ),
                     ),
                     child: Row(
@@ -188,7 +188,7 @@ class _FocusScreenState extends State<FocusScreen> {
                               value: 1.0,
                               strokeWidth: 8,
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                const Color(0xFF1E1E22),
+                                AppColors.cardBackground,
                               ),
                             ),
                           ),
@@ -235,15 +235,15 @@ class _FocusScreenState extends State<FocusScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF381A1A),
+                                    color: AppColors.dangerTint,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                        color: const Color(0xFF6B2A2A)),
+                                        color: AppColors.dangerBorder),
                                   ),
                                   child: Text(
                                     '+${((_controller.elapsedSeconds - _controller.plannedMinutes * 60) / 60).ceil()}m over',
                                     style: const TextStyle(
-                                      color: Color(0xFFFF8888),
+                                      color: AppColors.danger,
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -264,7 +264,7 @@ class _FocusScreenState extends State<FocusScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF161619),
+                      color: AppColors.cardBackground,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.surfaceBorder),
                     ),
@@ -301,7 +301,7 @@ class _FocusScreenState extends State<FocusScreen> {
                                 child: DropdownButton<String>(
                                   value: _selectedTrack,
                                   isDense: true,
-                                  dropdownColor: const Color(0xFF222226),
+                                  dropdownColor: AppColors.surfaceRaised,
                                   icon: const Icon(Icons.arrow_drop_down,
                                       color: AppColors.textMuted, size: 20),
                                   items: _tracks.map((t) {
@@ -380,7 +380,7 @@ class _FocusScreenState extends State<FocusScreen> {
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFB3261E),
+                            backgroundColor: AppColors.danger,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(

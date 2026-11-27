@@ -103,7 +103,7 @@ class _FocusCompanionViewState extends State<FocusCompanionView> {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1B1B1E),
+                        color: AppColors.cardBackground,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: AppColors.surfaceBorder),
                       ),

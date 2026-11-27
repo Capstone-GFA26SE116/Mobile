@@ -16,14 +16,14 @@ class StatusBadge extends StatelessWidget {
       case 'approved':
       case 'done':
       case 'completed':
-        bg = AppColors.accentGreen.withValues(alpha: 0.15);
-        text = AppColors.accentGreen;
+        bg = AppColors.primary.withValues(alpha: 0.15);
+        text = AppColors.primary;
         label = (status.toLowerCase() == 'approved') ? 'Approved' : 'Completed';
         break;
       case 'proposed':
       case 'pending':
-        bg = Colors.amber.withValues(alpha: 0.15);
-        text = Colors.amber;
+        bg = AppColors.warning.withValues(alpha: 0.15);
+        text = AppColors.warning;
         label = status.toLowerCase() == 'proposed' ? 'AI Proposed' : 'Pending';
         break;
       case 'inprogress':
@@ -38,8 +38,8 @@ class StatusBadge extends StatelessWidget {
         break;
       case 'skipped':
       case 'cancelled':
-        bg = Colors.redAccent.withValues(alpha: 0.15);
-        text = Colors.redAccent;
+        bg = AppColors.danger.withValues(alpha: 0.15);
+        text = AppColors.danger;
         label = 'Cancelled';
         break;
       default:

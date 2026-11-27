@@ -189,8 +189,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
-          backgroundColor: const Color(0xFF381A1A),
+          content: Text(
+            e.toString().replaceAll('Exception: ', ''),
+            style: const TextStyle(color: AppColors.danger),
+          ),
+          backgroundColor: AppColors.dangerTint,
         ),
       );
     }
@@ -231,7 +234,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         const Icon(
                           Icons.schedule,
                           size: 16,
-                          color: AppColors.accentGreen,
+                          color: AppColors.primary,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -306,7 +309,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         onPressed: () => _handleStartFocus(slot),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
-                          foregroundColor: const Color(0xFF101010),
+                          foregroundColor: AppColors.background,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
@@ -440,13 +443,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: SingleChildScrollView(
             controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // 1. HEADER (Greeting & Google Calendar Sync)
                 _buildHeader(firstName, totalSlots),
-                const SizedBox(height: 16),
+                const SizedBox(height: 24),
 
                 // 2. WEEKLY CALENDAR STRIP (Temporal Context)
                 _buildWeeklyDayStrip(),
@@ -517,12 +520,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(height: 8),
 
               Text(
-                'Hello, $firstName 👋',
+                'Hello, $firstName',
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.5,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.75,
                 ),
               ),
               const SizedBox(height: 3),
@@ -582,7 +585,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Text(
                           unread > 9 ? '9+' : unread.toString(),
                           style: const TextStyle(
-                            color: Color(0xFF101010),
+                            color: AppColors.background,
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
                           ),
@@ -633,7 +636,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Text(
                 dayLabels[index],
                 style: TextStyle(
-                  color: isToday ? AppColors.accentGreen : AppColors.textMuted,
+                  color: isToday ? AppColors.primary : AppColors.textMuted,
                   fontSize: 11,
                   fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
                 ),
@@ -644,7 +647,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 height: 30,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isToday ? AppColors.accentGreen : Colors.transparent,
+                  color: isToday ? AppColors.primary : Colors.transparent,
                   shape: BoxShape.circle,
                   border: isToday
                       ? null
@@ -655,7 +658,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Text(
                   '${date.day}',
                   style: TextStyle(
-                    color: isToday ? Colors.black : AppColors.textSecondary,
+                    color: isToday ? AppColors.onPrimary : AppColors.textSecondary,
                     fontSize: 12,
                     fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
                   ),
@@ -709,7 +712,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Expanded(
               child: _buildInsightCard(
                 icon: Icons.timer_outlined,
-                iconColor: AppColors.accentGreen,
+                iconColor: AppColors.primary,
                 title: 'Planned Focus',
                 value: _formatDuration(plannedMinutes),
                 subtitle: totalSlots > 0
@@ -739,7 +742,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Expanded(
               child: _buildInsightCard(
                 icon: Icons.wb_sunny_outlined,
-                iconColor: Colors.amber,
+                iconColor: AppColors.warning,
                 title: 'Workday Window',
                 value: '$startStr - $endStr',
                 subtitle: '${bufferMin}m buffer between tasks',
@@ -851,15 +854,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   width: 8,
                   height: 8,
                   decoration: const BoxDecoration(
-                    color: AppColors.accentGreen,
+                    color: AppColors.primary,
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.accentGreen,
-                        blurRadius: 6,
-                        spreadRadius: 1,
-                      ),
-                    ],
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -908,14 +904,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: Colors.redAccent.withValues(alpha: 0.3),
+                color: AppColors.danger.withValues(alpha: 0.3),
               ),
             ),
             child: Column(
               children: [
                 const Icon(
                   Icons.error_outline,
-                  color: Colors.redAccent,
+                  color: AppColors.danger,
                   size: 26,
                 ),
                 const SizedBox(height: 8),
@@ -1030,7 +1026,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final remainLabel = isRunning ? _formatRemain(remainMs) : null;
 
     Color borderColor = AppColors.surfaceBorder;
-    if (isRunning) borderColor = AppColors.accentGreen;
+    if (isRunning) borderColor = AppColors.primary;
     if (isNext) borderColor = AppColors.primary.withValues(alpha: 0.6);
 
     return InkWell(
@@ -1050,7 +1046,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 width: 4,
                 decoration: BoxDecoration(
                   color: isRunning
-                      ? AppColors.accentGreen
+                      ? AppColors.primary
                       : (isNext ? AppColors.primary : Colors.transparent),
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(12),
@@ -1071,7 +1067,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       slot.start,
                       style: TextStyle(
                         color: isRunning || isNext
-                            ? AppColors.accentGreen
+                            ? AppColors.primary
                             : AppColors.textPrimary,
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
@@ -1111,13 +1107,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               bg = AppColors.primary.withValues(alpha: 0.15);
                               textCol = AppColors.primary;
                             } else if (t.tone == 'success') {
-                              bg = AppColors.accentGreen.withValues(
+                              bg = AppColors.primary.withValues(
                                 alpha: 0.15,
                               );
-                              textCol = AppColors.accentGreen;
+                              textCol = AppColors.primary;
                             } else if (t.tone == 'warning') {
-                              bg = Colors.amber.withValues(alpha: 0.15);
-                              textCol = Colors.amber;
+                              bg = AppColors.warning.withValues(alpha: 0.15);
+                              textCol = AppColors.warning;
                             }
                             return Container(
                               padding: const EdgeInsets.symmetric(
@@ -1190,12 +1186,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: const [
-          Icon(Icons.check_circle, size: 14, color: AppColors.accentGreen),
+          Icon(Icons.check_circle, size: 14, color: AppColors.primary),
           SizedBox(width: 4),
           Text(
             'Done',
             style: TextStyle(
-              color: AppColors.accentGreen,
+              color: AppColors.primary,
               fontSize: 11,
               fontWeight: FontWeight.bold,
             ),
@@ -1206,10 +1202,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: AppColors.accentGreen.withValues(alpha: 0.15),
+          color: AppColors.primary.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: AppColors.accentGreen.withValues(alpha: 0.4),
+            color: AppColors.primary.withValues(alpha: 0.4),
           ),
         ),
         child: Column(
@@ -1217,7 +1213,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const Text(
               'In Progress',
               style: TextStyle(
-                color: AppColors.accentGreen,
+                color: AppColors.primary,
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
               ),
@@ -1226,7 +1222,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Text(
                 '$remainLabel left',
                 style: TextStyle(
-                  color: AppColors.accentGreen.withValues(alpha: 0.8),
+                  color: AppColors.primary.withValues(alpha: 0.8),
                   fontSize: 9,
                 ),
               ),

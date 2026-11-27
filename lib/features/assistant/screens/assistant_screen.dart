@@ -273,11 +273,21 @@ class _AssistantScreenState extends State<AssistantScreen> {
               height: active ? 84 : 72,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _avatarReady
-                    ? (active ? AppColors.primaryDeep : AppColors.primary)
-                    : AppColors.textMuted,
+                color: !_avatarReady
+                    ? AppColors.surfaceRaised
+                    : active
+                        ? AppColors.primary
+                        : AppColors.primaryTint,
               ),
-              child: const Icon(Icons.mic, color: Colors.white, size: 36),
+              child: Icon(
+                Icons.mic,
+                color: !_avatarReady
+                    ? AppColors.textMuted
+                    : active
+                        ? AppColors.onPrimary
+                        : AppColors.primary,
+                size: 36,
+              ),
             ),
           ),
           const SizedBox(height: 6),

@@ -217,7 +217,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('All tasks must belong to a Milestone. Please create one first.'),
-          backgroundColor: Colors.orangeAccent,
+          backgroundColor: AppColors.warning,
         ),
       );
       return;
@@ -272,7 +272,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Task created and auto-scheduled successfully!'),
-          backgroundColor: AppColors.accentGreen,
+          backgroundColor: AppColors.primary,
         ),
       );
     } catch (e) {
@@ -280,7 +280,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString().replaceAll('Exception: ', '')),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ),
       );
     } finally {
@@ -331,21 +331,21 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                     margin: const EdgeInsets.only(bottom: 16),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.amber.shade900.withValues(alpha: 0.2),
+                      color: AppColors.warningTint,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.amber.shade700),
+                      border: Border.all(color: AppColors.warning),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Row(
                           children: [
-                            Icon(Icons.flag, color: Colors.amberAccent, size: 18),
+                            Icon(Icons.flag, color: AppColors.warning, size: 18),
                             SizedBox(width: 8),
                             Text(
                               'Milestone Required First',
                               style: TextStyle(
-                                color: Colors.amberAccent,
+                                color: AppColors.warning,
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -360,10 +360,10 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                         const SizedBox(height: 10),
                         ElevatedButton.icon(
                           onPressed: _showInlineCreateMilestoneDialog,
-                          icon: const Icon(Icons.add, size: 16, color: Colors.black),
-                          label: const Text('Add Milestone Now', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12)),
+                          icon: const Icon(Icons.add, size: 16, color: AppColors.onPrimary),
+                          label: const Text('Add Milestone Now', style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.bold, fontSize: 12)),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.voltagentPrimary,
+                            backgroundColor: AppColors.primary,
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             minimumSize: Size.zero,
                           ),
@@ -551,11 +551,11 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.access_time, size: 14, color: AppColors.accentGreen),
+                                    const Icon(Icons.access_time, size: 14, color: AppColors.primary),
                                     const SizedBox(width: 6),
                                     Text(
                                       '${_deadline.hour.toString().padLeft(2, '0')}:${_deadline.minute.toString().padLeft(2, '0')}',
-                                      style: const TextStyle(color: AppColors.accentGreen, fontWeight: FontWeight.bold, fontSize: 13),
+                                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13),
                                     ),
                                   ],
                                 ),
@@ -684,8 +684,8 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                 ElevatedButton(
                   onPressed: (_isLoading || !hasMilestones) ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.voltagentPrimary,
-                    foregroundColor: AppColors.voltagentOnPrimary,
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.onPrimary,
                     minimumSize: const Size(double.infinity, 48),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     elevation: 0,
@@ -694,7 +694,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
                         )
                       : Text(
                           hasMilestones ? 'Create Task' : 'Please Create Milestone First',

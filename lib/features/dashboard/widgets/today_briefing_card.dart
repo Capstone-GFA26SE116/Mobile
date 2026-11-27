@@ -107,14 +107,14 @@ class _TodayBriefingCardState extends State<TodayBriefingCard> {
         const SizedBox(height: 8),
         const Text(
           'Deadlines at risk',
-          style: TextStyle(color: Colors.redAccent, fontSize: 13, fontWeight: FontWeight.bold),
+          style: TextStyle(color: AppColors.danger, fontSize: 13, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 6),
         for (final task in briefing.atRisk)
           _line(
             Icons.warning_amber_rounded,
             '${task.title} · due ${dueText(task.deadline)} · ${minutesText(task.missingMinutes)} short',
-            Colors.redAccent,
+            AppColors.danger,
           ),
       ],
       if (briefing.hasPendingProposal)
@@ -181,7 +181,7 @@ class _TopTaskTile extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 3),
                     child: Text(
                       task.similarWarning!,
-                      style: const TextStyle(color: Colors.orangeAccent, fontSize: 12.5),
+                      style: const TextStyle(color: AppColors.warning, fontSize: 12.5),
                     ),
                   ),
               ],

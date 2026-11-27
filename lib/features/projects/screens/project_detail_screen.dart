@@ -113,7 +113,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.danger,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -149,7 +149,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to update subtask: $e'),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.danger,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -174,7 +174,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             child: const Text('Delete', style: TextStyle(color: Colors.white)),
           ),
         ],
@@ -199,7 +199,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(e.toString().replaceAll('Exception: ', '')),
-              backgroundColor: Colors.redAccent,
+              backgroundColor: AppColors.danger,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -388,7 +388,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF141414),
+                                    color: AppColors.cardBackground,
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(color: AppColors.surfaceBorder),
                                   ),
@@ -457,7 +457,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             value: '${_tasks.length}',
                             subtitle: '$_pendingTaskCount pending · $_completedTaskCount done',
                             icon: Icons.checklist_outlined,
-                            iconColor: const Color(0xFF38BDF8),
+                            iconColor: AppColors.toneMeeting,
                           ),
                           _buildStatTile(
                             width: width,
@@ -465,8 +465,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             value: '$taskRatePct%',
                             subtitle: '$_completedTaskCount / ${_tasks.length} completed',
                             icon: Icons.check_circle_outline,
-                            iconColor: const Color(0xFF00D992),
-                            valueColor: const Color(0xFF00D992),
+                            iconColor: AppColors.primary,
+                            valueColor: AppColors.primary,
                           ),
                           _buildStatTile(
                             width: width,
@@ -482,8 +482,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             value: remainingDays >= 0 ? '${remainingDays}d left' : 'Overdue',
                             subtitle: _project.formattedDeadline,
                             icon: Icons.event_outlined,
-                            iconColor: remainingDays < 0 ? const Color(0xFFFF6B6B) : const Color(0xFFFBBF24),
-                            valueColor: remainingDays < 0 ? const Color(0xFFFF6B6B) : const Color(0xFFFBBF24),
+                            iconColor: remainingDays < 0 ? AppColors.danger : AppColors.warning,
+                            valueColor: remainingDays < 0 ? AppColors.danger : AppColors.warning,
                           ),
                         ],
                       );
@@ -545,7 +545,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   height: 6,
                                   width: totalWidth,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF2E2E2E),
+                                    color: AppColors.surfaceBorder,
                                     borderRadius: BorderRadius.circular(3),
                                   ),
                                 ),
@@ -565,7 +565,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF141414),
+                                      color: AppColors.cardBackground,
                                       borderRadius: BorderRadius.circular(4),
                                       border: Border.all(color: AppColors.surfaceBorder),
                                     ),
@@ -626,7 +626,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF141414),
+                              color: AppColors.cardBackground,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(color: AppColors.surfaceBorder),
                             ),
@@ -730,7 +730,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF141414),
+                                  color: AppColors.cardBackground,
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(color: AppColors.surfaceBorder),
                                 ),
@@ -749,14 +749,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFF6B6B).withValues(alpha: 0.15),
+                                color: AppColors.danger.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: const Color(0xFFFF6B6B).withValues(alpha: 0.4)),
+                                border: Border.all(color: AppColors.danger.withValues(alpha: 0.4)),
                               ),
                               child: Text(
                                 '! $_overdueCount OVERDUE',
                                 style: const TextStyle(
-                                  color: Color(0xFFFF6B6B),
+                                  color: AppColors.danger,
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: 0.5,
@@ -940,7 +940,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary : const Color(0xFF141414),
+                color: isSelected ? AppColors.primary : AppColors.cardBackground,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -1041,7 +1041,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF141414),
+                                  color: AppColors.cardBackground,
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(color: AppColors.surfaceBorder),
                                 ),
@@ -1060,12 +1060,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
                                 color: task.taskType.toLowerCase() == 'fixed'
-                                    ? Colors.orange.withValues(alpha: 0.15)
-                                    : const Color(0xFF141414),
+                                    ? AppColors.warning.withValues(alpha: 0.15)
+                                    : AppColors.cardBackground,
                                 borderRadius: BorderRadius.circular(4),
                                 border: Border.all(
                                   color: task.taskType.toLowerCase() == 'fixed'
-                                      ? Colors.orange.withValues(alpha: 0.4)
+                                      ? AppColors.warning.withValues(alpha: 0.4)
                                       : AppColors.surfaceBorder,
                                 ),
                               ),
@@ -1073,7 +1073,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                 task.taskType,
                                 style: TextStyle(
                                   color: task.taskType.toLowerCase() == 'fixed'
-                                      ? Colors.orange
+                                      ? AppColors.warning
                                       : AppColors.textMuted,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w500,
@@ -1121,7 +1121,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                        icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.danger),
                         onPressed: () => _deleteTask(task),
                         tooltip: 'Delete task',
                         padding: EdgeInsets.zero,
@@ -1144,7 +1144,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             Container(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               decoration: const BoxDecoration(
-                color: Color(0xFF121212),
+                color: AppColors.background,
                 borderRadius: BorderRadius.vertical(bottom: Radius.circular(14)),
               ),
               child: Column(
@@ -1225,14 +1225,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     Color statusColor;
     switch (m.status.toLowerCase()) {
       case 'inprogress':
-        statusColor = Colors.orange;
+        statusColor = AppColors.warning;
         break;
       case 'delivered':
       case 'approved':
         statusColor = AppColors.primary;
         break;
       case 'inrevision':
-        statusColor = Colors.purpleAccent;
+        statusColor = AppColors.toneReading;
         break;
       case 'planned':
       default:
@@ -1263,7 +1263,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFF141414),
+                color: AppColors.cardBackground,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: AppColors.surfaceBorder),
               ),

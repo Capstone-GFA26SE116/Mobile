@@ -45,7 +45,7 @@ class _FocusStopBottomSheetState extends State<FocusStopBottomSheet> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF1E2822),
+          backgroundColor: AppColors.primaryTint,
           content: Row(
             children: [
               const Icon(Icons.check_circle,
@@ -123,7 +123,7 @@ class _FocusStopBottomSheetState extends State<FocusStopBottomSheet> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF242426),
+                  color: AppColors.surfaceRaised,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -174,7 +174,7 @@ class _FocusStopBottomSheetState extends State<FocusStopBottomSheet> {
             title: 'Take a Break / Paused',
             subtitle: 'Will resume working later',
             icon: Icons.pause_circle_outline,
-            accentColor: const Color(0xFFFFB800),
+            accentColor: AppColors.warning,
           ),
           const SizedBox(height: 8),
           _buildReasonTile(
@@ -182,7 +182,7 @@ class _FocusStopBottomSheetState extends State<FocusStopBottomSheet> {
             title: 'Blocked',
             subtitle: 'Waiting on client, dependency, or issue',
             icon: Icons.report_problem_outlined,
-            accentColor: const Color(0xFFFF8843),
+            accentColor: AppColors.warning,
           ),
           const SizedBox(height: 8),
           _buildReasonTile(
@@ -201,9 +201,9 @@ class _FocusStopBottomSheetState extends State<FocusStopBottomSheet> {
             style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
             decoration: InputDecoration(
               hintText: 'Add an optional note (e.g. wrapped up API docs)...',
-              hintStyle: const TextStyle(color: Color(0xFF666666), fontSize: 12),
+              hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
               filled: true,
-              fillColor: const Color(0xFF1E1E20),
+              fillColor: AppColors.cardBackground,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(color: AppColors.surfaceBorder),
@@ -225,7 +225,7 @@ class _FocusStopBottomSheetState extends State<FocusStopBottomSheet> {
             const SizedBox(height: 12),
             Text(
               _error!,
-              style: const TextStyle(color: Color(0xFFFF6B6B), fontSize: 12),
+              style: const TextStyle(color: AppColors.danger, fontSize: 12),
             ),
           ],
 
@@ -254,7 +254,7 @@ class _FocusStopBottomSheetState extends State<FocusStopBottomSheet> {
                 child: ElevatedButton(
                   onPressed: _isSubmitting ? null : _handleStop,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFB3261E),
+                    backgroundColor: AppColors.danger,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
@@ -267,7 +267,7 @@ class _FocusStopBottomSheetState extends State<FocusStopBottomSheet> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            color: AppColors.danger,
                           ),
                         )
                       : const Text(
@@ -304,7 +304,7 @@ class _FocusStopBottomSheetState extends State<FocusStopBottomSheet> {
         decoration: BoxDecoration(
           color: isSelected
               ? accentColor.withOpacity(0.08)
-              : const Color(0xFF19191B),
+              : AppColors.cardBackground,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected

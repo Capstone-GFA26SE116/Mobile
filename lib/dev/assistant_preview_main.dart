@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-import '../core/constants/app_colors.dart';
+import '../core/theme/app_theme.dart';
 import '../core/services/storage_service.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/assistant/screens/assistant_screen.dart';
@@ -45,10 +45,7 @@ void main() async {
   runApp(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: AppColors.background,
-      ),
+      theme: AppTheme.light,
       home: AssistantScreen(
         devUtterance: kDebugMode ? _devUtterance : null,
         devUtteranceGap: _devUtteranceGap,

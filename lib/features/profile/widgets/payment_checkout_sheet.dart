@@ -46,7 +46,7 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('PayOS payment checkout link not found.'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
@@ -64,7 +64,7 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Could not open link: $e'),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -375,7 +375,7 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF1B231F),
+                color: AppColors.primaryTint,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: AppColors.primary.withValues(alpha: 0.3),
@@ -411,12 +411,12 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: _syncError
-                      ? Colors.redAccent.withValues(alpha: 0.15)
+                      ? AppColors.danger.withValues(alpha: 0.15)
                       : AppColors.primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: _syncError
-                        ? Colors.redAccent.withValues(alpha: 0.4)
+                        ? AppColors.danger.withValues(alpha: 0.4)
                         : AppColors.primary.withValues(alpha: 0.4),
                   ),
                 ),
@@ -424,7 +424,7 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
                   children: [
                     Icon(
                       _syncError ? Icons.info_outline : Icons.check_circle_outline,
-                      color: _syncError ? Colors.redAccent : AppColors.primary,
+                      color: _syncError ? AppColors.danger : AppColors.primary,
                       size: 18,
                     ),
                     const SizedBox(width: 8),
@@ -432,7 +432,7 @@ class _PaymentCheckoutSheetState extends State<PaymentCheckoutSheet> {
                       child: Text(
                         _syncMessage!,
                         style: TextStyle(
-                          color: _syncError ? Colors.redAccent : AppColors.primary,
+                          color: _syncError ? AppColors.danger : AppColors.primary,
                           fontSize: 12,
                         ),
                       ),

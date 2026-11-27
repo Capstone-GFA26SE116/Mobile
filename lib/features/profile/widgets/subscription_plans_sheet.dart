@@ -107,7 +107,7 @@ class _SubscriptionPlansSheetState extends State<SubscriptionPlansSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString().replaceAll('Exception: ', '')),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -153,7 +153,7 @@ class _SubscriptionPlansSheetState extends State<SubscriptionPlansSheet> {
                       children: const [
                         Icon(
                           Icons.workspace_premium_rounded,
-                          color: Color(0xFFFBBF24),
+                          color: AppColors.warning,
                           size: 20,
                         ),
                         SizedBox(width: 8),
@@ -201,7 +201,7 @@ class _SubscriptionPlansSheetState extends State<SubscriptionPlansSheet> {
                       children: [
                         Text(
                           _error!,
-                          style: const TextStyle(color: Colors.redAccent),
+                          style: const TextStyle(color: AppColors.danger),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 12),

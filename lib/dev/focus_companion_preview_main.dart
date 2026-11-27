@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/constants/app_colors.dart';
+import '../core/theme/app_theme.dart';
 import '../features/focus/widgets/focus_companion_view.dart';
 
 /// Dev-only entry point: the focus companion on a fake session where one second is one
@@ -11,10 +12,7 @@ import '../features/focus/widgets/focus_companion_view.dart';
 void main() => runApp(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          brightness: Brightness.dark,
-          scaffoldBackgroundColor: const Color(0xFF0D0D0E),
-        ),
+        theme: AppTheme.light,
         home: const _Preview(),
       ),
     );

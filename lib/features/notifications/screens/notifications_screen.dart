@@ -39,8 +39,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (focusCtrl.isRunning) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('A focus session is already running.'),
-          backgroundColor: Color(0xFF2C2418),
+          content: Text(
+            'A focus session is already running.',
+            style: TextStyle(color: AppColors.textPrimary),
+          ),
+          backgroundColor: AppColors.warningTint,
         ),
       );
       Navigator.of(context).push(
@@ -54,8 +57,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       // If notification has a scheduleSlotId, we can find its task or start directly
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Starting focus for "${item.title}"...'),
-          backgroundColor: const Color(0xFF1B2E24),
+          content: Text(
+            'Starting focus for "${item.title}"...',
+            style: const TextStyle(color: AppColors.textPrimary),
+          ),
+          backgroundColor: AppColors.primaryTint,
         ),
       );
     } catch (_) {}
@@ -89,8 +95,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('All notifications marked as read.'),
-                    backgroundColor: Color(0xFF1E2822),
+                    content: Text(
+                      'All notifications marked as read.',
+                      style: TextStyle(color: AppColors.textPrimary),
+                    ),
+                    backgroundColor: AppColors.primaryTint,
                   ),
                 );
               }
@@ -251,7 +260,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   child: Text(
                     badgeCount > 99 ? '99+' : badgeCount.toString(),
                     style: const TextStyle(
-                      color: Color(0xFF101010),
+                      color: AppColors.background,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                     ),
@@ -274,14 +283,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         item.title.toLowerCase().contains('bắt đầu');
 
     final iconColor = isMissed
-        ? const Color(0xFFFF6B6B)
-        : (isPrompt ? AppColors.primary : const Color(0xFF4EA8FF));
+        ? AppColors.danger
+        : (isPrompt ? AppColors.primary : AppColors.toneMeeting);
     final iconData = isMissed
         ? Icons.alarm_off
         : (isPrompt ? Icons.play_circle_outline : Icons.notifications_none);
 
     return Material(
-      color: item.isRead ? Colors.transparent : const Color(0xFF161917),
+      color: item.isRead ? Colors.transparent : AppColors.cardBackground,
       child: InkWell(
         onTap: () {
           if (!item.isRead) {
@@ -352,7 +361,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         onPressed: () => _handleStartFromNotification(item),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
-                          foregroundColor: const Color(0xFF101010),
+                          foregroundColor: AppColors.background,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 6),
                           minimumSize: Size.zero,

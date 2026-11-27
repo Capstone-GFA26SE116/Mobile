@@ -253,7 +253,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       // Search Input
                       Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFF141414),
+                          color: AppColors.cardBackground,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: AppColors.surfaceBorder),
                         ),
@@ -340,7 +340,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                             foot:
                                 '$_activeCount active · $_pendingCount pending',
                             icon: Icons.folder_outlined,
-                            iconColor: const Color(0xFF38BDF8),
+                            iconColor: AppColors.toneMeeting,
                             progress: 1.0,
                           ),
                           _buildKpiCard(
@@ -368,14 +368,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                                 : '${((_completedCount / _allProjects.length) * 100).toStringAsFixed(0)}%',
                             foot: 'Delivered successfully',
                             icon: Icons.check_circle_outline,
-                            iconColor: const Color(0xFF00D992),
+                            iconColor: AppColors.primary,
                             progress: _allProjects.isEmpty
                                 ? 0.0
                                 : (_completedCount / _allProjects.length).clamp(
                                     0.0,
                                     1.0,
                                   ),
-                            valueColor: const Color(0xFF00D992),
+                            valueColor: AppColors.primary,
                           ),
                           _buildKpiCard(
                             width: width,
@@ -392,14 +392,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                             iconColor:
                                 _nearestDeadlineProject != null &&
                                     _nearestDeadlineProject!.daysLeft < 0
-                                ? const Color(0xFFFF6B6B)
-                                : const Color(0xFFFBBF24),
+                                ? AppColors.danger
+                                : AppColors.warning,
                             progress: 0.85,
                             valueColor:
                                 _nearestDeadlineProject != null &&
                                     _nearestDeadlineProject!.daysLeft < 0
-                                ? const Color(0xFFFF6B6B)
-                                : const Color(0xFFFBBF24),
+                                ? AppColors.danger
+                                : AppColors.warning,
                           ),
                         ],
                       );
@@ -429,7 +429,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF141414),
+                          color: AppColors.cardBackground,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: AppColors.surfaceBorder),
                         ),
@@ -671,7 +671,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
             borderRadius: BorderRadius.circular(2),
             child: LinearProgressIndicator(
               value: progress,
-              backgroundColor: const Color(0xFF2E2E2E),
+              backgroundColor: AppColors.surfaceBorder,
               valueColor: AlwaysStoppedAnimation<Color>(iconColor),
               minHeight: 3,
             ),
@@ -760,7 +760,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF141414),
+                        color: AppColors.cardBackground,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: AppColors.surfaceBorder),
                       ),
@@ -843,7 +843,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   borderRadius: BorderRadius.circular(3),
                   child: LinearProgressIndicator(
                     value: project.timelineProgress,
-                    backgroundColor: const Color(0xFF222222),
+                    backgroundColor: AppColors.surfaceBorder,
                     valueColor: const AlwaysStoppedAnimation<Color>(
                       AppColors.primary,
                     ),
@@ -860,7 +860,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF141414),
+                    color: AppColors.cardBackground,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.surfaceBorder),
                   ),

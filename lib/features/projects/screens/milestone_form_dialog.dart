@@ -94,19 +94,6 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
       initialDate: initialDate,
       firstDate: now.subtract(const Duration(days: 365 * 2)),
       lastDate: now.add(const Duration(days: 365 * 5)),
-      builder: (context, child) {
-        return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: AppColors.primary,
-              onPrimary: AppColors.onPrimary,
-              surface: AppColors.surface,
-              onSurface: AppColors.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
     if (picked != null && mounted) {
@@ -160,7 +147,7 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -255,7 +242,7 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                     hintText: 'e.g. Phase 1 — Planning & Architecture',
                     hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
                     filled: true,
-                    fillColor: const Color(0xFF141414),
+                    fillColor: AppColors.cardBackground,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -302,7 +289,7 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                             decoration: InputDecoration(
                               hintText: '1',
                               filled: true,
-                              fillColor: const Color(0xFF141414),
+                              fillColor: AppColors.cardBackground,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
@@ -348,7 +335,7 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                             decoration: InputDecoration(
                               hintText: '0',
                               filled: true,
-                              fillColor: const Color(0xFF141414),
+                              fillColor: AppColors.cardBackground,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
@@ -384,7 +371,7 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                         onTap: () => setState(() => _dueDate = null),
                         child: const Text(
                           'Clear date',
-                          style: TextStyle(color: Colors.redAccent, fontSize: 12),
+                          style: TextStyle(color: AppColors.danger, fontSize: 12),
                         ),
                       ),
                   ],
@@ -396,7 +383,7 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF141414),
+                      color: AppColors.cardBackground,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: AppColors.surfaceBorder),
                     ),
@@ -430,7 +417,7 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF141414),
+                    color: AppColors.cardBackground,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.surfaceBorder),
                   ),

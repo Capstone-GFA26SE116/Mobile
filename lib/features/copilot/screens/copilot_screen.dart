@@ -166,7 +166,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
                   ? 'Không thể tạo phiên chat mới. Vui lòng thử lại.'
                   : 'Could not create a new chat session. Please try again.',
             ),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -304,7 +304,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
                 ? 'Đã áp dụng các Milestones & Tasks vào dự án thành công!'
                 : 'Successfully applied milestones and tasks to your project!',
           ),
-          backgroundColor: AppColors.accentGreen,
+          backgroundColor: AppColors.primary,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -316,7 +316,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
                 ? 'Không thể áp dụng bản thiết kế vào dự án.'
                 : 'Unable to apply blueprint to project.',
           ),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -552,12 +552,12 @@ class _CopilotScreenState extends State<CopilotScreen> {
                                 ? Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: AppColors.accentGreen.withValues(alpha: 0.15),
+                                      color: AppColors.primary.withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: const Text(
                                       'Applied',
-                                      style: TextStyle(color: AppColors.accentGreen, fontSize: 10, fontWeight: FontWeight.bold),
+                                      style: TextStyle(color: AppColors.primary, fontSize: 10, fontWeight: FontWeight.bold),
                                     ),
                                   )
                                 : (isActive
@@ -618,7 +618,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
                   width: 6,
                   height: 6,
                   decoration: const BoxDecoration(
-                    color: AppColors.accentGreen,
+                    color: AppColors.primary,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -814,7 +814,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: const BoxDecoration(
-                color: AppColors.primary,
+                color: AppColors.primaryTint,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(16),
                   topRight: Radius.circular(16),
@@ -825,7 +825,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
               child: Text(
                 msg.content,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   fontSize: 14,
                   height: 1.4,
                 ),
@@ -853,12 +853,12 @@ class _CopilotScreenState extends State<CopilotScreen> {
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: AppColors.accentGreen.withValues(alpha: 0.2),
+                  color: AppColors.primary.withValues(alpha: 0.2),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.auto_awesome,
-                  color: AppColors.accentGreen,
+                  color: AppColors.primary,
                   size: 14,
                 ),
               ),
@@ -866,7 +866,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
               const Text(
                 'Metanoia AI',
                 style: TextStyle(
-                  color: AppColors.accentGreen,
+                  color: AppColors.primary,
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
                 ),
@@ -1007,7 +1007,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
                           child: Text(
                             isViCard ? 'Hạn: ${m.deadline}' : 'Due: ${m.deadline}',
                             style: const TextStyle(
-                              color: AppColors.accentGreen,
+                              color: AppColors.primary,
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1076,7 +1076,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
                             Text(
                               '${t.estimatedMinutes}m',
                               style: const TextStyle(
-                                color: AppColors.accentGreen,
+                                color: AppColors.primary,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -1114,7 +1114,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
                             : '${(draft.numbers.totalEstimatedMinutes / 60).toStringAsFixed(1)}h (Base) → ${(draft.numbers.totalAdjustedMinutes / 60).toStringAsFixed(1)}h (Kbias)',
                         textAlign: TextAlign.end,
                         style: const TextStyle(
-                          color: AppColors.accentGreen,
+                          color: AppColors.primary,
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1159,18 +1159,18 @@ class _CopilotScreenState extends State<CopilotScreen> {
                 margin: const EdgeInsets.only(bottom: 4),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.amber.withValues(alpha: 0.1),
+                  color: AppColors.warning.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 14),
+                    const Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 14),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         w,
-                        style: const TextStyle(color: Colors.amber, fontSize: 11),
+                        style: const TextStyle(color: AppColors.warning, fontSize: 11),
                       ),
                     ),
                   ],
@@ -1198,7 +1198,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: isApplied ? AppColors.surface : AppColors.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: isApplied ? AppColors.textPrimary : AppColors.onPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),

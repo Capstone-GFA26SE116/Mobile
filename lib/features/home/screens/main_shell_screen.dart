@@ -64,39 +64,32 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 top: BorderSide(color: AppColors.surfaceBorder, width: 1),
               ),
             ),
-            child: BottomNavigationBar(
-              currentIndex: _currentIndex,
-              onTap: (index) {
+            child: NavigationBar(
+              selectedIndex: _currentIndex,
+              onDestinationSelected: (index) {
                 setState(() {
                   _currentIndex = index;
                 });
               },
-              backgroundColor: AppColors.surface,
-              selectedItemColor: AppColors.primary,
-              unselectedItemColor: AppColors.textMuted,
-              type: BottomNavigationBarType.fixed,
-              selectedFontSize: 11,
-              unselectedFontSize: 11,
-              elevation: 0,
-              items: const [
-                BottomNavigationBarItem(
+              destinations: const [
+                NavigationDestination(
                   icon: Icon(Icons.today_outlined),
-                  activeIcon: Icon(Icons.today),
+                  selectedIcon: Icon(Icons.today),
                   label: 'Today',
                 ),
-                BottomNavigationBarItem(
+                NavigationDestination(
                   icon: Icon(Icons.calendar_month_outlined),
-                  activeIcon: Icon(Icons.calendar_month),
+                  selectedIcon: Icon(Icons.calendar_month),
                   label: 'Schedule',
                 ),
-                BottomNavigationBarItem(
+                NavigationDestination(
                   icon: Icon(Icons.folder_outlined),
-                  activeIcon: Icon(Icons.folder),
+                  selectedIcon: Icon(Icons.folder),
                   label: 'Projects',
                 ),
-                BottomNavigationBarItem(
+                NavigationDestination(
                   icon: Icon(Icons.person_outline),
-                  activeIcon: Icon(Icons.person),
+                  selectedIcon: Icon(Icons.person),
                   label: 'Profile',
                 ),
               ],

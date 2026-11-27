@@ -162,24 +162,24 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   Color _getStatusColor(String? status) {
     final s = status?.toLowerCase() ?? '';
-    if (s == 'done' || s == 'completed') return const Color(0xFF00D992);
-    if (s == 'inprogress') return const Color(0xFF2FD6A1);
-    if (s == 'scheduled' || s == 'approved') return const Color(0xFF4EA8FF);
-    if (s == 'todo') return const Color(0xFF8B949E);
-    if (s == 'skipped' || s == 'cancelled') return const Color(0xFF555555);
-    return const Color(0xFF00D992);
+    if (s == 'done' || s == 'completed') return AppColors.primary;
+    if (s == 'inprogress') return AppColors.primary;
+    if (s == 'scheduled' || s == 'approved') return AppColors.toneMeeting;
+    if (s == 'todo') return AppColors.textMuted;
+    if (s == 'skipped' || s == 'cancelled') return AppColors.textMuted;
+    return AppColors.primary;
   }
 
   Color _getProjectAccentColor(String? projectName) {
-    if (projectName == null || projectName.isEmpty) return const Color(0xFF00D992);
+    if (projectName == null || projectName.isEmpty) return AppColors.primary;
     final hash = projectName.hashCode.abs();
     final colors = [
-      const Color(0xFF00D992), // Electric Green
-      const Color(0xFF38BDF8), // Sky Blue
-      const Color(0xFFA78BFA), // Purple
-      const Color(0xFFF472B6), // Pink
-      const Color(0xFFFBBF24), // Amber
-      const Color(0xFF34D399), // Emerald
+      AppColors.primary, // Electric Green
+      AppColors.toneMeeting, // Sky Blue
+      AppColors.toneReading, // Purple
+      AppColors.toneReading, // Pink
+      AppColors.warning, // Amber
+      AppColors.primary, // Emerald
     ];
     return colors[hash % colors.length];
   }
@@ -201,7 +201,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.surfaceBorder)),
           title: const Row(
             children: [
-              Icon(Icons.auto_awesome, color: Color(0xFF00D992)),
+              Icon(Icons.auto_awesome, color: AppColors.primary),
               SizedBox(width: 8),
               Text('AI Schedule Notice', style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
             ],
@@ -214,7 +214,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx),
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-              child: const Text('Got it', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              child: const Text('Got it', style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -250,13 +250,13 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00D992)),
+              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
             ),
             SizedBox(width: 12),
             Text('Syncing events with Google Calendar...'),
           ],
         ),
-        backgroundColor: Color(0xFF1E1E1E),
+        backgroundColor: AppColors.cardBackground,
         duration: Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
       ),
@@ -271,15 +271,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle, color: Color(0xFF00D992), size: 18),
+                const Icon(Icons.check_circle, color: AppColors.primary, size: 18),
                 const SizedBox(width: 10),
-                Expanded(child: Text(msg, style: const TextStyle(color: Colors.white))),
+                Expanded(child: Text(msg, style: const TextStyle(color: AppColors.textPrimary))),
               ],
             ),
-            backgroundColor: const Color(0xFF1E1E1E),
+            backgroundColor: AppColors.cardBackground,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
-              side: const BorderSide(color: Color(0xFF333333)),
+              side: const BorderSide(color: AppColors.surfaceBorder),
             ),
             behavior: SnackBarBehavior.floating,
           ),
@@ -292,20 +292,20 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.error_outline, color: Colors.redAccent, size: 18),
+                const Icon(Icons.error_outline, color: AppColors.danger, size: 18),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     e.toString().replaceAll('Exception: ', ''),
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: AppColors.textPrimary),
                   ),
                 ),
               ],
             ),
-            backgroundColor: const Color(0xFF1E1E1E),
+            backgroundColor: AppColors.cardBackground,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
-              side: const BorderSide(color: Colors.redAccent),
+              side: const BorderSide(color: AppColors.danger),
             ),
             behavior: SnackBarBehavior.floating,
           ),
@@ -320,10 +320,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF161616),
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFF2E2E2E)),
+          side: const BorderSide(color: AppColors.surfaceBorder),
         ),
         title: const Text('Cancel Scheduled Slot', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
         content: Text(
@@ -337,8 +337,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF6B6B)),
-            child: const Text('Cancel Slot', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const Text('Cancel Slot', style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -352,7 +352,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Scheduled slot cancelled. Task remains in Projects.'),
-              backgroundColor: Color(0xFF00D992),
+              backgroundColor: AppColors.primary,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -362,7 +362,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(e.toString().replaceAll('Exception: ', '')),
-              backgroundColor: Colors.redAccent,
+              backgroundColor: AppColors.danger,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -419,8 +419,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
-          backgroundColor: const Color(0xFF381A1A),
+          content: Text(
+            e.toString().replaceAll('Exception: ', ''),
+            style: const TextStyle(color: AppColors.danger),
+          ),
+          backgroundColor: AppColors.dangerTint,
         ),
       );
     }
@@ -454,9 +457,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       builder: (ctx) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         decoration: const BoxDecoration(
-          color: Color(0xFF161616),
+          color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border(top: BorderSide(color: Color(0xFF2E2E2E))),
+          border: Border(top: BorderSide(color: AppColors.surfaceBorder)),
         ),
         child: SafeArea(
           child: Column(
@@ -469,7 +472,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 20),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF333333),
+                    color: AppColors.surfaceBorder,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -496,12 +499,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF00D992).withValues(alpha: 0.15),
+                                  color: AppColors.primary.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: const Text(
                                   'SUBTASK',
-                                  style: TextStyle(color: Color(0xFF00D992), fontSize: 9, fontWeight: FontWeight.bold),
+                                  style: TextStyle(color: AppColors.primary, fontSize: 9, fontWeight: FontWeight.bold),
                                 ),
                               ),
                             ],
@@ -510,7 +513,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           Text(
                             slot.subTaskTitle!,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
                               height: 1.3,
@@ -519,12 +522,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           const SizedBox(height: 4),
                           Row(
                             children: [
-                              const Icon(Icons.assignment_outlined, size: 13, color: Color(0xFF8B949E)),
+                              const Icon(Icons.assignment_outlined, size: 13, color: AppColors.textMuted),
                               const SizedBox(width: 5),
                               Expanded(
                                 child: Text(
                                   'Task: ${slot.title}',
-                                  style: const TextStyle(color: Color(0xFFCCCCCC), fontSize: 13),
+                                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -535,7 +538,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           Text(
                             slot.title,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
                               height: 1.3,
@@ -564,10 +567,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                 ),
                               ),
                               if (slot.clientName != null && slot.clientName!.isNotEmpty) ...[
-                                const Text(' · ', style: TextStyle(color: Color(0xFF666666))),
+                                const Text(' · ', style: TextStyle(color: AppColors.textMuted)),
                                 Text(
                                   slot.clientName!,
-                                  style: const TextStyle(color: Color(0xFF8B949E), fontSize: 11),
+                                  style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
                                 ),
                               ],
                             ],
@@ -595,7 +598,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 ],
               ),
               const SizedBox(height: 20),
-              const Divider(color: Color(0xFF262626), height: 1),
+              const Divider(color: AppColors.surfaceRaised, height: 1),
               const SizedBox(height: 16),
 
               // Hierarchy
@@ -669,8 +672,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF00D992),
-                      foregroundColor: const Color(0xFF101010),
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.background,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -701,9 +704,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF00D992).withValues(alpha: 0.15),
-                      foregroundColor: const Color(0xFF00D992),
-                      side: const BorderSide(color: Color(0xFF00D992)),
+                      backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.primary),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -722,12 +725,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFF333333)),
+                        side: const BorderSide(color: AppColors.surfaceBorder),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Close', style: TextStyle(color: Colors.white)),
+                      child: const Text('Close', style: TextStyle(color: AppColors.textPrimary)),
                     ),
                   ),
                   if (slot.source.toLowerCase() == 'slot' && slot.id.isNotEmpty && !slot.id.startsWith('task_') && !slot.id.startsWith('deadline_')) ...[
@@ -736,9 +739,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                       flex: 2,
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF221111),
-                          foregroundColor: const Color(0xFFFF6B6B),
-                          side: const BorderSide(color: Color(0xFF552222)),
+                          backgroundColor: AppColors.dangerTint,
+                          foregroundColor: AppColors.danger,
+                          side: const BorderSide(color: AppColors.dangerBorder),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
@@ -766,19 +769,19 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: const Color(0xFF8B949E)),
+          Icon(icon, size: 16, color: AppColors.textMuted),
           const SizedBox(width: 10),
           SizedBox(
             width: 100,
             child: Text(
               label,
-              style: const TextStyle(color: Color(0xFF8B949E), fontSize: 12),
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+              style: const TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -793,14 +796,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final weekDays = List.generate(7, (i) => startMonday.add(Duration(days: i)));
 
     return Scaffold(
-      backgroundColor: const Color(0xFF101010),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF101010),
+        backgroundColor: AppColors.background,
         elevation: 0,
         title: const Text(
           'Schedule',
           style: TextStyle(
-            color: Colors.white,
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 18,
             letterSpacing: -0.3,
@@ -815,12 +818,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E1E1E),
+                  color: AppColors.cardBackground,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: _isSyncing
-                        ? const Color(0xFF00D992)
-                        : const Color(0xFF333333),
+                        ? AppColors.primary
+                        : AppColors.surfaceBorder,
                   ),
                 ),
                 child: Row(
@@ -832,15 +835,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             height: 12,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Color(0xFF00D992),
+                              color: AppColors.primary,
                             ),
                           )
-                        : const Icon(Icons.sync, color: Color(0xFF00D992), size: 14),
+                        : const Icon(Icons.sync, color: AppColors.primary, size: 14),
                     const SizedBox(width: 5),
                     Text(
                       _isSyncing ? 'Syncing...' : 'Sync Calendar',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -855,12 +858,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               padding: const EdgeInsets.only(right: 8),
               child: TextButton.icon(
                 style: TextButton.styleFrom(
-                  backgroundColor: const Color(0xFF00D992).withValues(alpha: 0.15),
-                  foregroundColor: const Color(0xFF00D992),
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+                  foregroundColor: AppColors.primary,
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
-                    side: const BorderSide(color: Color(0xFF00D992)),
+                    side: const BorderSide(color: AppColors.primary),
                   ),
                 ),
                 onPressed: () => _showProposalSheet(_pendingProposal!),
@@ -878,9 +881,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00D992)),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                     )
-                  : const Icon(Icons.auto_awesome, color: Color(0xFF00D992), size: 20),
+                  : const Icon(Icons.auto_awesome, color: AppColors.primary, size: 20),
               onPressed: _isProposing ? null : _handleProposeAi,
             ),
           const SizedBox(width: 8),
@@ -888,9 +891,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       ),
       floatingActionButton: _pendingProposal != null
           ? FloatingActionButton.extended(
-              backgroundColor: const Color(0xFF00D992),
-              foregroundColor: const Color(0xFF101010),
-              elevation: 4,
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.onPrimary,
               onPressed: () => _showProposalSheet(_pendingProposal!),
               icon: const Icon(Icons.auto_awesome, size: 18),
               label: Text(
@@ -899,19 +901,18 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               ),
             )
           : FloatingActionButton.extended(
-              backgroundColor: const Color(0xFF1E1E1E),
-              foregroundColor: const Color(0xFF00D992),
-              elevation: 3,
+              backgroundColor: AppColors.cardBackground,
+              foregroundColor: AppColors.primary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(24),
-                side: const BorderSide(color: Color(0xFF00D992), width: 1.2),
+                side: const BorderSide(color: AppColors.primary, width: 1.2),
               ),
               onPressed: _isProposing ? null : _handleProposeAi,
               icon: _isProposing
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00D992)),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                     )
                   : const Icon(Icons.auto_awesome, size: 18),
               label: Text(
@@ -929,10 +930,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             // Main Calendar View: Week or Month (strictly unobstructed full calendar)
             Expanded(
               child: _isLoading
-                  ? const Center(child: CircularProgressIndicator(color: Color(0xFF00D992)))
+                  ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
                   : RefreshIndicator(
-                      color: const Color(0xFF00D992),
-                      backgroundColor: const Color(0xFF161616),
+                      color: AppColors.primary,
+                      backgroundColor: AppColors.surface,
                       onRefresh: _loadSchedule,
                       child: _viewMode == 'week'
                           ? _buildWeekView(weekDays)
@@ -960,11 +961,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF161616),
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFF2E2E2E)),
+                    border: Border.all(color: AppColors.surfaceBorder),
                   ),
-                  child: const Icon(Icons.chevron_left, color: Colors.white, size: 18),
+                  child: const Icon(Icons.chevron_left, color: AppColors.textPrimary, size: 18),
                 ),
               ),
               const SizedBox(width: 6),
@@ -976,14 +977,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   height: 32,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF161616),
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFF2E2E2E)),
+                    border: Border.all(color: AppColors.surfaceBorder),
                   ),
                   alignment: Alignment.center,
                   child: const Text(
                     'Today',
-                    style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -996,11 +997,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF161616),
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFF2E2E2E)),
+                    border: Border.all(color: AppColors.surfaceBorder),
                   ),
-                  child: const Icon(Icons.chevron_right, color: Colors.white, size: 18),
+                  child: const Icon(Icons.chevron_right, color: AppColors.textPrimary, size: 18),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1009,7 +1010,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 child: Text(
                   _getPeriodLabel(),
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1020,9 +1021,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               // View Mode Tabs: Week | Month
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF161616),
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFF2E2E2E)),
+                  border: Border.all(color: AppColors.surfaceBorder),
                 ),
                 padding: const EdgeInsets.all(2),
                 child: Row(
@@ -1054,13 +1055,13 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFF00D992) : Colors.transparent,
+          color: active ? AppColors.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(4),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: active ? const Color(0xFF101010) : const Color(0xFF8B949E),
+            color: active ? AppColors.background : AppColors.textMuted,
             fontSize: 11,
             fontWeight: active ? FontWeight.bold : FontWeight.w500,
           ),
@@ -1080,8 +1081,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: const BoxDecoration(
-            color: Color(0xFF101010),
-            border: Border(bottom: BorderSide(color: Color(0xFF1F1F1F))),
+            color: AppColors.background,
+            border: Border(bottom: BorderSide(color: AppColors.cardBackground)),
           ),
           child: Row(
             children: weekDays.map((d) {
@@ -1100,17 +1101,17 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? const Color(0xFF00D992).withValues(alpha: 0.12)
+                          ? AppColors.primary.withValues(alpha: 0.12)
                           : isToday
-                              ? const Color(0xFF1A1A1A)
+                              ? AppColors.cardBackground
                               : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: isSelected
-                            ? const Color(0xFF00D992)
+                            ? AppColors.primary
                             : isToday
-                                ? const Color(0xFF00D992).withValues(alpha: 0.5)
-                                : const Color(0xFF222222),
+                                ? AppColors.primary.withValues(alpha: 0.5)
+                                : AppColors.surfaceBorder,
                       ),
                     ),
                     child: Column(
@@ -1120,10 +1121,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           _weekdayLabels[d.weekday - 1],
                           style: TextStyle(
                             color: isSelected
-                                ? const Color(0xFF00D992)
+                                ? AppColors.primary
                                 : isToday
-                                    ? const Color(0xFF00D992)
-                                    : const Color(0xFF8B949E),
+                                    ? AppColors.primary
+                                    : AppColors.textMuted,
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                           ),
@@ -1132,7 +1133,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                         Text(
                           '${d.day}',
                           style: TextStyle(
-                            color: isSelected || isToday ? Colors.white : const Color(0xFFCCCCCC),
+                            color: isSelected || isToday ? AppColors.primary : AppColors.textSecondary,
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                           ),
@@ -1142,12 +1143,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF262626),
+                              color: AppColors.surfaceRaised,
                               borderRadius: BorderRadius.circular(3),
                             ),
                             child: Text(
                               '${hours.toStringAsFixed(1)}h',
-                              style: const TextStyle(color: Color(0xFF8B949E), fontSize: 9, fontWeight: FontWeight.w600),
+                              style: const TextStyle(color: AppColors.textMuted, fontSize: 9, fontWeight: FontWeight.w600),
                             ),
                           )
                         else if (hasEvents)
@@ -1155,7 +1156,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             width: 5,
                             height: 5,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF00D992),
+                              color: AppColors.primary,
                               shape: BoxShape.circle,
                             ),
                           )
@@ -1165,7 +1166,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           const SizedBox(height: 2),
                           const Text(
                             'Today',
-                            style: TextStyle(color: Color(0xFF00D992), fontSize: 8, fontWeight: FontWeight.bold),
+                            style: TextStyle(color: AppColors.primary, fontSize: 8, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ],
@@ -1191,7 +1192,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                       Text(
                         '${_weekdayLabels[_selectedDate.weekday - 1]}, ${_selectedDate.day} ${_monthNames[_selectedDate.month - 1]}',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1201,17 +1202,17 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF00D992).withValues(alpha: 0.15),
+                            color: AppColors.primary.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: const Text('Today', style: TextStyle(color: Color(0xFF00D992), fontSize: 10, fontWeight: FontWeight.bold)),
+                          child: const Text('Today', style: TextStyle(color: AppColors.primary, fontSize: 10, fontWeight: FontWeight.bold)),
                         ),
                       ],
                     ],
                   ),
                   Text(
                     '${selectedDaySlots.length} items · ${selectedDayHours.toStringAsFixed(1)}h',
-                    style: const TextStyle(color: Color(0xFF8B949E), fontSize: 12, fontWeight: FontWeight.w500),
+                    style: const TextStyle(color: AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
@@ -1223,9 +1224,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   child: const Center(
                     child: Column(
                       children: [
-                        Icon(Icons.event_busy, color: Color(0xFF333333), size: 40),
+                        Icon(Icons.event_busy, color: AppColors.surfaceBorder, size: 40),
                         SizedBox(height: 10),
-                        Text('No events scheduled for this day', style: TextStyle(color: Color(0xFF666666), fontSize: 13)),
+                        Text('No events scheduled for this day', style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
                       ],
                     ),
                   ),
@@ -1254,7 +1255,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFF1F1F1F))),
+              border: Border(bottom: BorderSide(color: AppColors.cardBackground)),
             ),
             child: Row(
               children: _weekdayLabels.map((label) {
@@ -1263,7 +1264,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     child: Text(
                       label,
                       style: const TextStyle(
-                        color: Color(0xFF8B949E),
+                        color: AppColors.textMuted,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                       ),
@@ -1301,17 +1302,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? const Color(0xFF00D992).withValues(alpha: 0.15)
-                          : isToday
-                              ? const Color(0xFF1A1A1A)
-                              : const Color(0xFF141414),
+                          ? AppColors.primaryTint
+                          : AppColors.cardBackground,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
                         color: isSelected
-                            ? const Color(0xFF00D992)
+                            ? AppColors.primary
                             : isToday
-                                ? const Color(0xFF00D992).withValues(alpha: 0.6)
-                                : const Color(0xFF222222),
+                                ? AppColors.primary.withValues(alpha: 0.6)
+                                : AppColors.surfaceBorder,
                         width: isSelected || isToday ? 1.5 : 1,
                       ),
                     ),
@@ -1325,10 +1324,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                               '${day.day}',
                               style: TextStyle(
                                 color: !isCurrentMonth
-                                    ? const Color(0xFF444444)
+                                    ? AppColors.textMuted
                                     : isToday
-                                        ? const Color(0xFF00D992)
-                                        : Colors.white,
+                                        ? AppColors.primary
+                                        : AppColors.textPrimary,
                                 fontSize: 11,
                                 fontWeight: isToday || isSelected ? FontWeight.bold : FontWeight.w500,
                               ),
@@ -1337,12 +1336,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF00D992).withValues(alpha: 0.2),
+                                  color: AppColors.primary.withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(3),
                                 ),
                                 child: Text(
                                   '${slots.length}',
-                                  style: const TextStyle(color: Color(0xFF00D992), fontSize: 8, fontWeight: FontWeight.bold),
+                                  style: const TextStyle(color: AppColors.primary, fontSize: 8, fontWeight: FontWeight.bold),
                                 ),
                               ),
                           ],
@@ -1361,7 +1360,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                       margin: const EdgeInsets.only(top: 2),
                                       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF1F1F1F),
+                                        color: AppColors.cardBackground,
                                         borderRadius: BorderRadius.circular(2),
                                       ),
                                       child: Row(
@@ -1380,7 +1379,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                               (s.subTaskTitle != null && s.subTaskTitle!.isNotEmpty)
                                                   ? s.subTaskTitle!
                                                   : s.title,
-                                              style: const TextStyle(color: Colors.white70, fontSize: 8),
+                                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 8),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                             ),
@@ -1405,8 +1404,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: const BoxDecoration(
-              color: Color(0xFF131313),
-              border: Border(top: BorderSide(color: Color(0xFF222222))),
+              color: AppColors.cardBackground,
+              border: Border(top: BorderSide(color: AppColors.surfaceBorder)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1416,11 +1415,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   children: [
                     Text(
                       '${_weekdayLabels[_selectedDate.weekday - 1]}, ${_selectedDate.day} ${_monthNames[_selectedDate.month - 1]} ${_selectedDate.year}',
-                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                      style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.bold),
                     ),
                     Text(
                       '${selectedSlots.length} events',
-                      style: const TextStyle(color: Color(0xFF8B949E), fontSize: 12),
+                      style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -1429,7 +1428,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
                     child: Center(
-                      child: Text('No events scheduled for this day', style: TextStyle(color: Color(0xFF666666), fontSize: 12)),
+                      child: Text('No events scheduled for this day', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     ),
                   )
                 else
@@ -1447,8 +1446,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final isGoogle = slot.source.toLowerCase() == 'google';
     final isSubtask = slot.subTaskTitle != null && slot.subTaskTitle!.trim().isNotEmpty;
     final statusColor = isDeadline
-        ? const Color(0xFFFF9800)
-        : (isGoogle ? const Color(0xFF38BDF8) : _getStatusColor(slot.status));
+        ? AppColors.warning
+        : (isGoogle ? AppColors.toneMeeting : _getStatusColor(slot.status));
     final projColor = _getProjectAccentColor(slot.projectName);
 
     final timeStr = slot.isAllDay || isDeadline
@@ -1463,12 +1462,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF161616),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isDeadline
-              ? const Color(0xFFFF9800).withValues(alpha: 0.3)
-              : const Color(0xFF262626),
+              ? AppColors.warning.withValues(alpha: 0.3)
+              : AppColors.surfaceRaised,
         ),
       ),
       child: Material(
@@ -1502,12 +1501,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF00D992).withValues(alpha: 0.15),
+                                color: AppColors.primary.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(3),
                               ),
                               child: const Text(
                                 'SUBTASK',
-                                style: TextStyle(color: Color(0xFF00D992), fontSize: 8.5, fontWeight: FontWeight.bold),
+                                style: TextStyle(color: AppColors.primary, fontSize: 8.5, fontWeight: FontWeight.bold),
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -1515,7 +1514,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                               child: Text(
                                 slot.subTaskTitle!,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                   height: 1.3,
@@ -1527,12 +1526,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                         const SizedBox(height: 2),
                         Row(
                           children: [
-                            const Icon(Icons.assignment_outlined, size: 12, color: Color(0xFF8B949E)),
+                            const Icon(Icons.assignment_outlined, size: 12, color: AppColors.textMuted),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
                                 'Task: ${slot.title}',
-                                style: const TextStyle(color: Color(0xFFCCCCCC), fontSize: 11),
+                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -1546,12 +1545,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFF9800).withValues(alpha: 0.15),
+                                  color: AppColors.warning.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(3),
                                 ),
                                 child: const Text(
                                   'DEADLINE',
-                                  style: TextStyle(color: Color(0xFFFF9800), fontSize: 8.5, fontWeight: FontWeight.bold),
+                                  style: TextStyle(color: AppColors.warning, fontSize: 8.5, fontWeight: FontWeight.bold),
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -1560,7 +1559,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                               child: Text(
                                 slot.title,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   height: 1.3,
@@ -1586,16 +1585,16 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                               Icon(
                                 isDeadline ? Icons.flag_outlined : Icons.access_time,
                                 size: 11,
-                                color: const Color(0xFF8B949E),
+                                color: AppColors.textMuted,
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 timeStr,
-                                style: const TextStyle(color: Color(0xFF8B949E), fontSize: 10.5),
+                                style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5),
                               ),
                               if (durString.isNotEmpty) ...[
-                                const Text(' · ', style: TextStyle(color: Color(0xFF555555))),
-                                Text(durString, style: const TextStyle(color: Color(0xFF8B949E), fontSize: 10.5)),
+                                const Text(' · ', style: TextStyle(color: AppColors.textMuted)),
+                                Text(durString, style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5)),
                               ],
                             ],
                           ),
@@ -1620,12 +1619,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF222222),
+                                color: AppColors.surfaceBorder,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 slot.clientName!,
-                                style: const TextStyle(color: Color(0xFF888888), fontSize: 9),
+                                style: const TextStyle(color: AppColors.textMuted, fontSize: 9),
                               ),
                             ),
 
@@ -1646,7 +1645,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: Color(0xFF444444), size: 18),
+                const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 18),
               ],
             ),
           ),

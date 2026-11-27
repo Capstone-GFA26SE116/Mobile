@@ -37,7 +37,7 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please select at least one slot to approve.'),
-          backgroundColor: Colors.orange,
+          backgroundColor: AppColors.warning,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -63,7 +63,7 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
           content: Text(
             '${selectedSlots.length} focus slots applied to your schedule!',
           ),
-          backgroundColor: AppColors.accentGreen,
+          backgroundColor: AppColors.primary,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -72,7 +72,7 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString().replaceAll('Exception: ', '')),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -138,16 +138,16 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: p.isFeasible
-                      ? AppColors.accentGreen.withValues(alpha: 0.15)
-                      : Colors.redAccent.withValues(alpha: 0.15),
+                      ? AppColors.primary.withValues(alpha: 0.15)
+                      : AppColors.danger.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   p.isFeasible ? 'Feasible' : 'Tight Schedule',
                   style: TextStyle(
                     color: p.isFeasible
-                        ? AppColors.accentGreen
-                        : Colors.redAccent,
+                        ? AppColors.primary
+                        : AppColors.danger,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                   ),
@@ -200,17 +200,17 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.1),
+                  color: AppColors.warning.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: Colors.orange.withValues(alpha: 0.3),
+                    color: AppColors.warning.withValues(alpha: 0.3),
                   ),
                 ),
                 child: Row(
                   children: [
                     const Icon(
                       Icons.warning_amber,
-                      color: Colors.orange,
+                      color: AppColors.warning,
                       size: 16,
                     ),
                     const SizedBox(width: 8),
@@ -218,7 +218,7 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
                       child: Text(
                         w.message,
                         style: const TextStyle(
-                          color: Colors.orange,
+                          color: AppColors.warning,
                           fontSize: 11.5,
                         ),
                       ),
@@ -301,10 +301,10 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.background : AppColors.surface,
+                      color: isSelected ? AppColors.primaryTint : AppColors.surface,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: isSelected ? AppColors.accentGreen.withValues(alpha: 0.6) : AppColors.surfaceBorder,
+                        color: isSelected ? AppColors.primary.withValues(alpha: 0.6) : AppColors.surfaceBorder,
                       ),
                     ),
                     child: Row(
@@ -315,7 +315,7 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
                           padding: const EdgeInsets.only(top: 2, right: 10),
                           child: Icon(
                             isSelected ? Icons.check_box : Icons.check_box_outline_blank,
-                            color: isSelected ? AppColors.accentGreen : AppColors.textMuted,
+                            color: isSelected ? AppColors.primary : AppColors.textMuted,
                             size: 20,
                           ),
                         ),
@@ -338,13 +338,13 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: AppColors.accentGreen.withValues(alpha: 0.12),
+                                      color: AppColors.primary.withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: const Text(
                                       'AI Slot',
                                       style: TextStyle(
-                                        color: AppColors.accentGreen,
+                                        color: AppColors.primary,
                                         fontSize: 9.5,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -357,7 +357,7 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
                                 Text(
                                   s.taskTitle!,
                                   style: TextStyle(
-                                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                                    color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -421,14 +421,13 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
-                            color: Colors.white,
+                            color: AppColors.primary,
                             strokeWidth: 2,
                           ),
                         )
                       : Text(
                           'Approve (${_selectedIndices.length} Slots)',
                           style: const TextStyle(
-                            color: Colors.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
                           ),

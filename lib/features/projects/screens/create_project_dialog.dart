@@ -86,19 +86,6 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
       initialDate: initialDate,
       firstDate: now.subtract(const Duration(days: 365 * 2)),
       lastDate: now.add(const Duration(days: 365 * 5)),
-      builder: (context, child) {
-        return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: AppColors.primary,
-              onPrimary: AppColors.onPrimary,
-              surface: AppColors.surface,
-              onSurface: AppColors.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
     if (picked != null && mounted) {
@@ -189,7 +176,7 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                   ScaffoldMessenger.of(ctx).showSnackBar(
                     SnackBar(
                       content: Text(e.toString().replaceAll('Exception: ', '')),
-                      backgroundColor: Colors.redAccent,
+                      backgroundColor: AppColors.danger,
                     ),
                   );
                 }
@@ -218,21 +205,21 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
 
     if (_startDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a start date.'), backgroundColor: Colors.redAccent),
+        const SnackBar(content: Text('Please select a start date.'), backgroundColor: AppColors.danger),
       );
       return;
     }
 
     if (_deadline == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a deadline.'), backgroundColor: Colors.redAccent),
+        const SnackBar(content: Text('Please select a deadline.'), backgroundColor: AppColors.danger),
       );
       return;
     }
 
     if (_deadline!.isBefore(_startDate!)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Deadline must be on or after start date.'), backgroundColor: Colors.redAccent),
+        const SnackBar(content: Text('Deadline must be on or after start date.'), backgroundColor: AppColors.danger),
       );
       return;
     }
@@ -279,7 +266,7 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -374,7 +361,7 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                     hintText: 'e.g. AI Copilot Workflow, Redesign B2B Portal...',
                     hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
                     filled: true,
-                    fillColor: const Color(0xFF141414),
+                    fillColor: AppColors.cardBackground,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -437,7 +424,7 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF141414),
+                    color: AppColors.cardBackground,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.surfaceBorder),
                   ),
@@ -505,7 +492,7 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF141414),
+                                color: AppColors.cardBackground,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(color: AppColors.surfaceBorder),
                               ),
@@ -549,7 +536,7 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF141414),
+                                color: AppColors.cardBackground,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(color: AppColors.surfaceBorder),
                               ),
@@ -596,7 +583,7 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                         'Enter your macro goal. AI will use this to auto-decompose into 45-90 min Deep Work sessions...',
                     hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
                     filled: true,
-                    fillColor: const Color(0xFF141414),
+                    fillColor: AppColors.cardBackground,
                     contentPadding: const EdgeInsets.all(12),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
