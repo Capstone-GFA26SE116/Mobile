@@ -74,7 +74,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             tooltip: 'Mark all as read',
             onPressed: () async {
               await _controller.markAllAsRead();
-              if (mounted) {
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text(
