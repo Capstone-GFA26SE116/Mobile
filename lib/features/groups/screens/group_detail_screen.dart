@@ -61,19 +61,21 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: AppBar(
-          backgroundColor: AppColors.background,
-          foregroundColor: AppColors.textPrimary,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 0,
           title: Text(
             widget.group.name,
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
           ),
           bottom: TabBar(
-            indicatorColor: AppColors.primary,
-            labelColor: AppColors.textPrimary,
-            unselectedLabelColor: AppColors.textMuted,
+            indicatorColor: Theme.of(context).colorScheme.primary,
+            labelColor: Theme.of(context).colorScheme.onSurface,
+            unselectedLabelColor: Theme.of(context)
+                .colorScheme
+                .onSurfaceVariant,
             tabs: [
               Tab(text: 'Tasks (${_tasks.length})'),
               Tab(text: 'Members (${_members.length})'),
@@ -81,8 +83,10 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           ),
         ),
         body: _loading
-            ? const Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
+            ? Center(
+                child: CircularProgressIndicator(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
               )
             : _error != null
             ? Center(child: EmptyNote(_error!))
@@ -102,8 +106,8 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             children: [
               Text(
                 '${p.completedPercent.round()}% done',
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
@@ -111,8 +115,8 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
               const Spacer(),
               Text(
                 '${p.remainingTasks} left · ${p.unassignedTasks} unassigned',
-                style: const TextStyle(
-                  color: AppColors.textMuted,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12,
                 ),
               ),
@@ -124,8 +128,8 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             child: LinearProgressIndicator(
               value: (p.completedPercent / 100).clamp(0, 1),
               minHeight: 6,
-              color: AppColors.primary,
-              backgroundColor: AppColors.surfaceBorder,
+              color: Theme.of(context).colorScheme.primary,
+              backgroundColor: Theme.of(context).colorScheme.outlineVariant,
             ),
           ),
         ],

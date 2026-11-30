@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../data/group_repository.dart';
 import '../models/group_models.dart';
 import '../widgets/group_widgets.dart';
@@ -80,10 +79,10 @@ class _GroupsScreenState extends State<GroupsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         title: const Text(
           'Groups',
@@ -91,7 +90,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
         ),
       ),
       body: RefreshIndicator(
-        color: AppColors.primary,
+        color: Theme.of(context).colorScheme.primary,
         onRefresh: _load,
         child: _body(),
       ),
@@ -100,8 +99,10 @@ class _GroupsScreenState extends State<GroupsScreen> {
 
   Widget _body() {
     if (_loading && _groups.isEmpty && _error == null) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+      return Center(
+        child: CircularProgressIndicator(
+          color: Theme.of(context).colorScheme.primary,
+        ),
       );
     }
     if (_error != null) {
@@ -122,31 +123,41 @@ class _GroupsScreenState extends State<GroupsScreen> {
           const SectionTitle('Invitations'),
           for (final inv in _invitations)
             GroupCard(
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      '${inv.groupName} · as ${inv.role}',
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 14,
+                  Text(
+                    '${inv.groupName} · as ${inv.role}',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 14,
+                    ),
+                  ),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () => _answer(inv, false),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant,
+                        ),
+                        child: const Text('Decline'),
                       ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => _answer(inv, false),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary,
-                    ),
-                    child: const Text('Decline'),
-                  ),
-                  FilledButton(
-                    onPressed: () => _answer(inv, true),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: AppColors.onPrimary,
-                    ),
-                    child: const Text('Join'),
+                      FilledButton(
+                        onPressed: () => _answer(inv, true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .onPrimary,
+                        ),
+                        child: const Text('Join'),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -167,8 +178,8 @@ class _GroupsScreenState extends State<GroupsScreen> {
                     children: [
                       Text(
                         w.title,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 14,
                         ),
                       ),
@@ -179,8 +190,8 @@ class _GroupsScreenState extends State<GroupsScreen> {
                           if (w.deadline != null)
                             'due ${shortDate(w.deadline)}',
                         ].where((x) => x.isNotEmpty).join(' · '),
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
@@ -207,8 +218,8 @@ class _GroupsScreenState extends State<GroupsScreen> {
                     children: [
                       Text(
                         g.name,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -216,8 +227,8 @@ class _GroupsScreenState extends State<GroupsScreen> {
                       const SizedBox(height: 4),
                       Text(
                         '${g.memberCount} members${g.deadline == null ? '' : ' · due ${shortDate(g.deadline)}'}',
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
@@ -225,7 +236,10 @@ class _GroupsScreenState extends State<GroupsScreen> {
                   ),
                 ),
                 RoleChip(g.myRole),
-                const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                Icon(
+                  Icons.chevron_right,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ],
             ),
           ),

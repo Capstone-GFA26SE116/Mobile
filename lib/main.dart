@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_controller.dart';
 import 'features/auth/screens/auth_gate.dart';
 
 void main() async {
@@ -12,6 +13,7 @@ void main() async {
   } catch (_) {
     // AppConfig will gracefully fall back to safe default URLs
   }
+  await ThemeController.instance.restore();
   runApp(const MetanoiaApp());
 }
 
@@ -20,15 +22,22 @@ class MetanoiaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Metanoia',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: AppTheme.systemOverlay,
-        child: child!,
+    return ListenableBuilder(
+      listenable: ThemeController.instance,
+      builder: (context, _) => MaterialApp(
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeController.instance.mode,
+        title: 'Metanoia',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: Theme.of(context).brightness == Brightness.dark
+              ? SystemUiOverlayStyle.light
+              : AppTheme.systemOverlay,
+          child: child!,
+        ),
+        home: const AuthGate(),
       ),
-      home: const AuthGate(),
     );
   }
 }

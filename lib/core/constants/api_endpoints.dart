@@ -18,14 +18,17 @@ class ApiEndpoints {
   static String projectProgress(String id) => '/api/projects/$id/progress';
 
   // Tasks & SubTasks
-  static String projectTasks(String projectId) => '/api/projects/$projectId/tasks';
+  static String projectTasks(String projectId) =>
+      '/api/projects/$projectId/tasks';
   static String taskDetail(String taskId) => '/api/tasks/$taskId';
   static String taskSubtasks(String taskId) => '/api/tasks/$taskId/subtasks';
   static String subtaskDetail(String subTaskId) => '/api/subtasks/$subTaskId';
 
   // Milestones
-  static String projectMilestones(String projectId) => '/api/projects/$projectId/milestones';
-  static String milestoneDetail(String milestoneId) => '/api/milestones/$milestoneId';
+  static String projectMilestones(String projectId) =>
+      '/api/projects/$projectId/milestones';
+  static String milestoneDetail(String milestoneId) =>
+      '/api/milestones/$milestoneId';
 
   // Clients
   static const String clients = '/api/clients';
@@ -36,14 +39,18 @@ class ApiEndpoints {
   static const String calendar = '/api/calendar';
   static const String proposeSchedule = '/api/schedule/propose';
   static const String pendingProposal = '/api/schedule/proposals/pending';
-  static String approveProposal(String id) => '/api/schedule/proposals/$id/approve';
-  static String taskScheduleSlots(String taskId) => '/api/tasks/$taskId/schedule-slots';
-  static String scheduleSlotDetail(String slotId) => '/api/schedule-slots/$slotId';
+  static String approveProposal(String id) =>
+      '/api/schedule/proposals/$id/approve';
+  static String taskScheduleSlots(String taskId) =>
+      '/api/tasks/$taskId/schedule-slots';
+  static String scheduleSlotDetail(String slotId) =>
+      '/api/schedule-slots/$slotId';
 
   // Google Calendar Integration
   static const String googleCalendarStatus = '/api/google-calendar/status';
   static const String googleCalendarConnect = '/api/google-calendar/connect';
-  static const String googleCalendarDisconnect = '/api/google-calendar/disconnect';
+  static const String googleCalendarDisconnect =
+      '/api/google-calendar/disconnect';
   static const String googleCalendarSync = '/api/google-calendar/sync';
   static const String googleCalendarEvents = '/api/google-calendar/events';
 
@@ -52,19 +59,26 @@ class ApiEndpoints {
   // Focus Session (Timer & Real Time Tracking)
   static const String focusStart = '/api/focus/start';
   static String focusStop(String sessionId) => '/api/focus/$sessionId/stop';
+  static String focusTaskSessions(String taskId) =>
+      '/api/focus/task/$taskId/sessions';
   static const String focusCurrent = '/api/focus/current';
-  static const String focusPendingConfirmation = '/api/focus/pending-confirmation';
-  static String focusConfirm(String sessionId) => '/api/focus/$sessionId/confirm';
+  static const String focusPendingConfirmation =
+      '/api/focus/pending-confirmation';
+  static String focusConfirm(String sessionId) =>
+      '/api/focus/$sessionId/confirm';
   static const String focusSelfReport = '/api/focus/self-report';
-  static String focusTimeSummary(String slotId) => '/api/focus/$slotId/time-summary';
+  static String focusTimeSummary(String slotId) =>
+      '/api/focus/$slotId/time-summary';
 
   // Notifications
   static const String notifications = '/api/notifications';
   static String notificationRead(String id) => '/api/notifications/$id/read';
   static const String notificationReadAll = '/api/notifications/read-all';
-  static const String notificationVapidPublicKey = '/api/notifications/vapid-public-key';
+  static const String notificationVapidPublicKey =
+      '/api/notifications/vapid-public-key';
   static const String notificationSubscribe = '/api/notifications/subscribe';
-  static const String notificationUnsubscribe = '/api/notifications/unsubscribe';
+  static const String notificationUnsubscribe =
+      '/api/notifications/unsubscribe';
   static const String notificationHub = '/hubs/notifications';
 
   // AI Service endpoints (Port 8000)
@@ -77,7 +91,8 @@ class ApiEndpoints {
   static const String aiAnalyticsOverview = '/analytics/overview';
   static const String aiAssistantTurn = '/assistant/turn';
   static String aiTaskChat(String taskId) => '/chat/tasks/$taskId';
-  static String aiTaskChatMessages(String taskId) => '/chat/tasks/$taskId/messages';
+  static String aiTaskChatMessages(String taskId) =>
+      '/chat/tasks/$taskId/messages';
   static String aiTaskChatApply(String taskId) => '/chat/tasks/$taskId/apply';
   static String aiProjectConversations(String projectId) =>
       '/chat/projects/$projectId/conversations';

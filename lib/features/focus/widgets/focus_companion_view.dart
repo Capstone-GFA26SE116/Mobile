@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../assistant/widgets/avatar_view.dart';
 import '../logic/focus_companion.dart';
 
@@ -100,14 +99,18 @@ class _FocusCompanionViewState extends State<FocusCompanionView> {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.cardBackground,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerLow,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.surfaceBorder),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                       ),
                       child: Text(
                         cue.text,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 13,
                           height: 1.35,
                         ),

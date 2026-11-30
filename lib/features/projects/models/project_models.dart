@@ -1,6 +1,17 @@
 class ProjectModel {
   static const List<String> months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   final String id;
@@ -131,7 +142,11 @@ class ProjectModel {
     if (d == null) return 'Due: Not set';
     final mm = d.month.toString().padLeft(2, '0');
     final dd = d.day.toString().padLeft(2, '0');
-    return 'Due: $mm/$dd/${d.year} • $daysLeft days left';
+    return 'Due: $mm/$dd/${d.year} · ${daysLeft < 0
+        ? "${-daysLeft} days overdue"
+        : daysLeft == 0
+        ? "Today"
+        : "$daysLeft days left"}';
   }
 
   String get badgeLabel {
@@ -158,12 +173,12 @@ class CreateProjectRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'description': description ?? '',
-        if (startDate != null && startDate!.isNotEmpty) 'startDate': startDate,
-        if (deadline != null && deadline!.isNotEmpty) 'deadline': deadline,
-        if (clientId != null && clientId!.isNotEmpty) 'clientId': clientId,
-      };
+    'name': name,
+    'description': description ?? '',
+    if (startDate != null && startDate!.isNotEmpty) 'startDate': startDate,
+    if (deadline != null && deadline!.isNotEmpty) 'deadline': deadline,
+    if (clientId != null && clientId!.isNotEmpty) 'clientId': clientId,
+  };
 }
 
 class UpdateProjectRequest {
@@ -182,12 +197,12 @@ class UpdateProjectRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'description': description ?? '',
-        'startDate': startDate ?? '',
-        'deadline': deadline ?? '',
-        'clientId': clientId,
-      };
+    'name': name,
+    'description': description ?? '',
+    'startDate': startDate ?? '',
+    'deadline': deadline ?? '',
+    'clientId': clientId,
+  };
 }
 
 class ClientModel {
@@ -221,11 +236,11 @@ class ClientModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        if (contactEmail != null) 'contactEmail': contactEmail,
-        if (phone != null) 'phone': phone,
-        if (notes != null) 'notes': notes,
-      };
+    'name': name,
+    if (contactEmail != null) 'contactEmail': contactEmail,
+    if (phone != null) 'phone': phone,
+    if (notes != null) 'notes': notes,
+  };
 }
 
 class TaskModel {
@@ -443,12 +458,12 @@ class CreateMilestoneRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'orderIndex': orderIndex,
-        if (dueDate != null && dueDate!.isNotEmpty) 'dueDate': dueDate,
-        'status': status,
-        'revisionCount': revisionCount,
-      };
+    'name': name,
+    'orderIndex': orderIndex,
+    if (dueDate != null && dueDate!.isNotEmpty) 'dueDate': dueDate,
+    'status': status,
+    'revisionCount': revisionCount,
+  };
 }
 
 class UpdateMilestoneRequest {
@@ -467,12 +482,12 @@ class UpdateMilestoneRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'orderIndex': orderIndex,
-        if (dueDate != null && dueDate!.isNotEmpty) 'dueDate': dueDate,
-        'status': status,
-        'revisionCount': revisionCount,
-      };
+    'name': name,
+    'orderIndex': orderIndex,
+    if (dueDate != null && dueDate!.isNotEmpty) 'dueDate': dueDate,
+    'status': status,
+    'revisionCount': revisionCount,
+  };
 }
 
 class ProjectProgressModel {

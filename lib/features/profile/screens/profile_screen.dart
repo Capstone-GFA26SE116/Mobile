@@ -1,6 +1,8 @@
+import '../../../core/theme/theme_controller.dart';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/constants/app_colors.dart';
+
 import '../../auth/screens/login_screen.dart';
 import '../data/profile_repository.dart';
 import '../models/profile_models.dart';
@@ -29,7 +31,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final parts = timeStr.split(':');
       if (parts.length >= 2) {
-        return TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
+        return TimeOfDay(
+          hour: int.parse(parts[0]),
+          minute: int.parse(parts[1]),
+        );
       }
     } catch (_) {}
     return fallback;
@@ -47,7 +52,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       profile = await _repository.getProfile();
     } catch (_) {
-      if (mounted) setState(() { _profile = null; _isLoading = false; });
+      if (mounted)
+        setState(() {
+          _profile = null;
+          _isLoading = false;
+        });
       return;
     }
     if (!mounted) return;
@@ -56,8 +65,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _profile = profile;
       _worksOnWeekend = profile.worksOnWeekend;
       _bufferMinutes = profile.defaultBufferMinutes;
-      _workDayStart = _parseTime(profile.workDayStart, const TimeOfDay(hour: 8, minute: 0));
-      _workDayEnd = _parseTime(profile.workDayEnd, const TimeOfDay(hour: 18, minute: 0));
+      _workDayStart = _parseTime(
+        profile.workDayStart,
+        const TimeOfDay(hour: 8, minute: 0),
+      );
+      _workDayEnd = _parseTime(
+        profile.workDayEnd,
+        const TimeOfDay(hour: 18, minute: 0),
+      );
       _isLoading = false;
     });
   }
@@ -69,25 +84,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final updated = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Edit Display Name', style: TextStyle(color: AppColors.textPrimary)),
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        title: Text(
+          'Edit Display Name',
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+        ),
         content: TextField(
           controller: nameCtrl,
           autofocus: true,
-          style: const TextStyle(color: AppColors.textPrimary),
-          decoration: const InputDecoration(
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          decoration: InputDecoration(
             labelText: 'Full Name',
-            labelStyle: TextStyle(color: AppColors.textSecondary),
+            labelStyle: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+            ),
             child: const Text('Save', style: TextStyle(color: Colors.white)),
           ),
         ],
@@ -100,9 +127,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _loadProfile();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Display name updated successfully!'),
-              backgroundColor: AppColors.primary,
+              backgroundColor: Theme.of(context).colorScheme.primary,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -139,7 +166,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ? 'Working hours and buffer settings updated!'
               : 'Settings updated locally.',
         ),
-        backgroundColor: AppColors.primary,
+        backgroundColor: Theme.of(context).colorScheme.primary,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -152,21 +179,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final confirm = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: AppColors.surface,
-          title: const Text('Disconnect Google Calendar', style: TextStyle(color: AppColors.textPrimary)),
-          content: const Text(
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          title: Text(
+            'Disconnect Google Calendar',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
+          content: Text(
             'Two-way synchronization between your schedule and Google Calendar will be stopped.',
-            style: TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
-              child: const Text('Disconnect', style: TextStyle(color: Colors.white)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
+              child: const Text(
+                'Disconnect',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         ),
@@ -178,9 +220,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _loadProfile();
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
+              SnackBar(
                 content: Text('Google Calendar disconnected.'),
-                backgroundColor: AppColors.primary,
+                backgroundColor: Theme.of(context).colorScheme.primary,
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -190,7 +232,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(e.toString().replaceAll('Exception: ', '')),
-                backgroundColor: AppColors.danger,
+                backgroundColor: Theme.of(context).colorScheme.error,
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -207,9 +249,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Google account authenticated and ready to sync.'),
-              backgroundColor: AppColors.primary,
+              backgroundColor: Theme.of(context).colorScheme.primary,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -222,24 +264,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        title: Text(
           'Log Out',
-          style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontWeight: FontWeight.bold,
+          ),
         ),
-        content: const Text(
+        content: Text(
           'Are you sure you want to log out of your Metanoia account?',
-          style: TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
+              backgroundColor: Theme.of(context).colorScheme.error,
               foregroundColor: Colors.white,
             ),
             child: const Text('Log Out'),
@@ -259,37 +311,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Widget _appearance() => ListTile(
+    title: const Text('Appearance'),
+    trailing: DropdownButton<ThemeMode>(
+      value: ThemeController.instance.mode,
+      items: [
+        for (final mode in ThemeMode.values)
+          DropdownMenuItem(value: mode, child: Text(mode.name)),
+      ],
+      onChanged: (mode) {
+        if (mode != null) {
+          ThemeController.instance.select(mode);
+          setState(() {});
+        }
+      },
+    ),
+  );
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: AppColors.background,
+      return Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.surface,
         body: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+          child: CircularProgressIndicator(
+            color: Theme.of(context).colorScheme.primary,
+          ),
         ),
       );
     }
 
     final p = _profile;
-    if (p == null) return Center(child: TextButton(
-      onPressed: _loadProfile, child: const Text('Could not load profile. Retry'),
-    ));
+    if (p == null)
+      return Scaffold(
+        appBar: AppBar(title: const Text('Profile')),
+        body: Column(
+          children: [
+            _appearance(),
+            TextButton(
+              onPressed: _loadProfile,
+              child: const Text('Could not load profile. Retry'),
+            ),
+          ],
+        ),
+      );
     final initials = p.fullName.trim().isNotEmpty
         ? p.fullName
-            .trim()
-            .split(' ')
-            .map((e) => e.isNotEmpty ? e[0] : '')
-            .take(2)
-            .join()
-            .toUpperCase()
+              .trim()
+              .split(' ')
+              .map((e) => e.isNotEmpty ? e[0] : '')
+              .take(2)
+              .join()
+              .toUpperCase()
         : 'M';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: RefreshIndicator(
-          color: AppColors.primary,
-          backgroundColor: AppColors.surface,
+          color: Theme.of(context).colorScheme.primary,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           onRefresh: _loadProfile,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -309,16 +389,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             Container(
                               width: 7,
                               height: 7,
-                              decoration: const BoxDecoration(
-                                color: AppColors.primary,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.primary,
                                 shape: BoxShape.circle,
                               ),
                             ),
                             const SizedBox(width: 7),
-                            const Text(
+                            Text(
                               'SETTINGS & ACCOUNT',
                               style: TextStyle(
-                                color: AppColors.primary,
+                                color: Theme.of(context).colorScheme.primary,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 1.5,
@@ -327,10 +407,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Profile',
                           style: TextStyle(
-                            color: AppColors.textPrimary,
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 26,
                             fontWeight: FontWeight.bold,
                             letterSpacing: -0.5,
@@ -340,12 +420,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     Container(
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.surfaceBorder),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.refresh, size: 20, color: AppColors.primary),
+                        icon: Icon(
+                          Icons.refresh,
+                          size: 20,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                         onPressed: _loadProfile,
                         tooltip: 'Refresh profile',
                       ),
@@ -358,15 +444,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.surfaceBorder),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                   ),
                   child: Row(
                     children: [
                       CircleAvatar(
                         radius: 28,
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
                         child: Text(
                           initials,
                           style: const TextStyle(
@@ -386,8 +474,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 Flexible(
                                   child: Text(
                                     p.fullName,
-                                    style: const TextStyle(
-                                      color: AppColors.textPrimary,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 16,
                                     ),
@@ -398,9 +488,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 InkWell(
                                   onTap: _handleEditName,
                                   borderRadius: BorderRadius.circular(4),
-                                  child: const Padding(
+                                  child: Padding(
                                     padding: EdgeInsets.all(2),
-                                    child: Icon(Icons.edit_outlined, size: 16, color: AppColors.primary),
+                                    child: Icon(
+                                      Icons.edit_outlined,
+                                      size: 16,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -408,22 +504,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const SizedBox(height: 3),
                             Text(
                               p.email,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                                 fontSize: 12,
                               ),
                             ),
                             const SizedBox(height: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.15),
+                                color: Theme.of(context).colorScheme.primary
+                                    .withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
                                 p.role,
-                                style: const TextStyle(
-                                  color: AppColors.primary,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.primary,
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -437,6 +539,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 14),
 
+                _appearance(),
                 ListTile(
                   leading: const Icon(Icons.workspace_premium_outlined),
                   title: const Text('Current plan'),
@@ -447,9 +550,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.surfaceBorder),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -460,21 +565,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
-                              color: AppColors.cardBackground,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerLow,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.surfaceBorder),
+                              border: Border.all(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant,
+                              ),
                             ),
-                            child: const Icon(Icons.calendar_month_outlined, color: AppColors.primary, size: 18),
+                            child: Icon(
+                              Icons.calendar_month_outlined,
+                              color: Theme.of(context).colorScheme.primary,
+                              size: 18,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'Google Calendar Sync',
                                   style: TextStyle(
-                                    color: AppColors.textPrimary,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
                                     fontWeight: FontWeight.w600,
                                     fontSize: 14,
                                   ),
@@ -484,7 +601,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   p.googleCalendarStatus == 'Active'
                                       ? 'Connected • Two-way schedule sync'
                                       : 'Not connected',
-                                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ],
                             ),
@@ -494,8 +616,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             height: 10,
                             decoration: BoxDecoration(
                               color: p.googleCalendarStatus == 'Active'
-                                  ? AppColors.primary
-                                  : AppColors.warning,
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).colorScheme.tertiary,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -508,20 +630,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           onPressed: _handleGoogleCalendarAction,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: p.googleCalendarStatus == 'Active'
-                                ? AppColors.danger
-                                : AppColors.primary,
+                                ? Theme.of(context).colorScheme.error
+                                : Theme.of(context).colorScheme.primary,
                             side: BorderSide(
                               color: p.googleCalendarStatus == 'Active'
-                                  ? AppColors.danger.withValues(alpha: 0.4)
-                                  : AppColors.primary,
+                                  ? Theme.of(context).colorScheme.error
+                                        .withValues(alpha: 0.4)
+                                  : Theme.of(context).colorScheme.primary,
                             ),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                           ),
                           child: Text(
                             p.googleCalendarStatus == 'Active'
                                 ? 'Disconnect Google Calendar'
                                 : 'Connect Google Calendar',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -534,17 +662,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.surfaceBorder),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Working Hours & Preferences',
                         style: TextStyle(
-                          color: AppColors.textPrimary,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
                         ),
@@ -555,13 +685,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Column(
+                          Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'Working Hours',
                                 style: TextStyle(
-                                  color: AppColors.textPrimary,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
                                 ),
@@ -569,7 +701,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               SizedBox(height: 2),
                               Text(
                                 'Tap time to adjust',
-                                style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 11,
+                                ),
                               ),
                             ],
                           ),
@@ -577,9 +714,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             children: [
                               Ink(
                                 decoration: BoxDecoration(
-                                  color: AppColors.cardBackground,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerLow,
                                   borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.5)),
+                                  border: Border.all(
+                                    color: Theme.of(context).colorScheme.primary
+                                        .withValues(alpha: 0.5),
+                                  ),
                                 ),
                                 child: InkWell(
                                   onTap: () async {
@@ -593,15 +735,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   },
                                   borderRadius: BorderRadius.circular(8),
                                   child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.access_time, size: 13, color: AppColors.primary),
+                                        Icon(
+                                          Icons.access_time,
+                                          size: 13,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                        ),
                                         const SizedBox(width: 5),
                                         Text(
                                           '${_workDayStart.hour.toString().padLeft(2, '0')}:${_workDayStart.minute.toString().padLeft(2, '0')}',
-                                          style: const TextStyle(
-                                            color: AppColors.textPrimary,
+                                          style: TextStyle(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 13,
                                           ),
@@ -611,16 +764,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                 ),
                               ),
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 6),
-                                child: Text('-',
-                                    style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.bold)),
+                                child: Text(
+                                  '-',
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ),
                               Ink(
                                 decoration: BoxDecoration(
-                                  color: AppColors.cardBackground,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerLow,
                                   borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.5)),
+                                  border: Border.all(
+                                    color: Theme.of(context).colorScheme.primary
+                                        .withValues(alpha: 0.5),
+                                  ),
                                 ),
                                 child: InkWell(
                                   onTap: () async {
@@ -634,15 +799,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   },
                                   borderRadius: BorderRadius.circular(8),
                                   child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.access_time, size: 13, color: AppColors.primary),
+                                        Icon(
+                                          Icons.access_time,
+                                          size: 13,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                        ),
                                         const SizedBox(width: 5),
                                         Text(
                                           '${_workDayEnd.hour.toString().padLeft(2, '0')}:${_workDayEnd.minute.toString().padLeft(2, '0')}',
-                                          style: const TextStyle(
-                                            color: AppColors.textPrimary,
+                                          style: TextStyle(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 13,
                                           ),
@@ -662,13 +838,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Column(
+                          Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'Rest Buffer Between Slots',
                                 style: TextStyle(
-                                  color: AppColors.textPrimary,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
                                 ),
@@ -676,24 +854,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               SizedBox(height: 2),
                               Text(
                                 'Break time between tasks',
-                                style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 11,
+                                ),
                               ),
                             ],
                           ),
                           DropdownButton<int>(
                             value: _bufferMinutes,
-                            dropdownColor: AppColors.surface,
+                            dropdownColor: Theme.of(context)
+                                .colorScheme
+                                .surface,
                             underline: const SizedBox(),
-                            style: const TextStyle(
-                              color: AppColors.primary,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
                               fontWeight: FontWeight.bold,
                             ),
                             items: const [
                               DropdownMenuItem(value: 5, child: Text('5 mins')),
-                              DropdownMenuItem(value: 10, child: Text('10 mins')),
-                              DropdownMenuItem(value: 15, child: Text('15 mins')),
-                              DropdownMenuItem(value: 20, child: Text('20 mins')),
-                              DropdownMenuItem(value: 30, child: Text('30 mins')),
+                              DropdownMenuItem(
+                                value: 10,
+                                child: Text('10 mins'),
+                              ),
+                              DropdownMenuItem(
+                                value: 15,
+                                child: Text('15 mins'),
+                              ),
+                              DropdownMenuItem(
+                                value: 20,
+                                child: Text('20 mins'),
+                              ),
+                              DropdownMenuItem(
+                                value: 30,
+                                child: Text('30 mins'),
+                              ),
                             ],
                             onChanged: (val) {
                               if (val != null) {
@@ -708,20 +905,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       // Weekend Scheduling Switch
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text(
+                        title: Text(
                           'Allow weekend scheduling',
                           style: TextStyle(
-                            color: AppColors.textPrimary,
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Include Saturday & Sunday for task planning',
-                          style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                            fontSize: 11,
+                          ),
                         ),
                         value: _worksOnWeekend,
-                        activeThumbColor: AppColors.primary,
+                        activeThumbColor: Theme.of(context).colorScheme.primary,
                         onChanged: (val) {
                           setState(() => _worksOnWeekend = val);
                         },
@@ -731,19 +933,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
-                          onPressed: _isSavingSettings ? null : _handleSaveSettings,
+                          onPressed: _isSavingSettings
+                              ? null
+                              : _handleSaveSettings,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
                             foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                           ),
                           child: _isSavingSettings
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                  ),
                                 )
-                              : const Text('Save Preferences', style: TextStyle(fontWeight: FontWeight.bold)),
+                              : const Text(
+                                  'Save Preferences',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
                         ),
                       ),
                     ],
@@ -755,26 +971,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.surfaceBorder),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Account & App Info',
                         style: TextStyle(
-                          color: AppColors.textPrimary,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
                         ),
                       ),
                       const SizedBox(height: 12),
                       _buildInfoRow('Timezone', p.timeZone),
-                      const Divider(color: AppColors.surfaceBorder, height: 16),
-                      _buildInfoRow('Lead Reminder', '${p.reminderLeadMinutes} minutes before slot'),
-                      const Divider(color: AppColors.surfaceBorder, height: 16),
+                      Divider(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                        height: 16,
+                      ),
+                      _buildInfoRow(
+                        'Lead Reminder',
+                        '${p.reminderLeadMinutes} minutes before slot',
+                      ),
+                      Divider(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                        height: 16,
+                      ),
                       _buildInfoRow('App Version', 'Metanoia Mobile v1.0.0'),
                     ],
                   ),
@@ -784,15 +1011,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 // Log Out Button
                 OutlinedButton.icon(
                   onPressed: _handleLogout,
-                  icon: const Icon(Icons.logout, color: AppColors.danger, size: 18),
-                  label: const Text(
+                  icon: Icon(
+                    Icons.logout,
+                    color: Theme.of(context).colorScheme.error,
+                    size: 18,
+                  ),
+                  label: Text(
                     'Log Out',
-                    style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: AppColors.danger.withValues(alpha: 0.4)),
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.error
+                          .withValues(alpha: 0.4),
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -810,12 +1049,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 13,
+          ),
         ),
         Text(
           value,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 13,
             fontWeight: FontWeight.w600,
           ),

@@ -1,5 +1,11 @@
+import '../../focus/logic/focus_session_controller.dart';
+import '../widgets/review_draft.dart';
+import '../../projects/widgets/ai_task_decompose_sheet.dart';
+import '../../schedule/screens/ai_proposal_sheet.dart';
+import '../../schedule/models/schedule_models.dart';
+
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+
 import '../../projects/data/project_repository.dart';
 import '../../projects/models/project_models.dart';
 import '../data/copilot_repository.dart';
@@ -166,7 +172,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
                   ? 'Không thể tạo phiên chat mới. Vui lòng thử lại.'
                   : 'Could not create a new chat session. Please try again.',
             ),
-            backgroundColor: AppColors.danger,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -283,43 +289,111 @@ class _CopilotScreenState extends State<CopilotScreen> {
 
   /// POST /chat/conversations/{conversation_id}/apply
   Future<void> _handleApplyDraft(ProjectDraft draft) async {
-    if (_activeConversation == null) return;
-
-    setState(() {
-      _appliedDraftIds.add(draft.messageId);
-    });
-
-    final success = await _copilotRepo.applyProjectDraft(
-      _activeConversation!.conversationId,
-      draft.messageId,
-    );
-
-    if (!mounted) return;
-
-    if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isVietnameseMode
-                ? 'Đã áp dụng các Milestones & Tasks vào dự án thành công!'
-                : 'Successfully applied milestones and tasks to your project!',
+    final conversation = _activeConversation;
+    if (conversation == null || _appliedDraftIds.contains(draft.messageId))
+      return;
+    final choice =
+        await showModalBottomSheet<
+          ({bool schedule, List<Map<String, dynamic>> milestones})
+        >(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => ReviewDraft(draft: draft),
+        );
+    if (choice == null ||
+        !mounted ||
+        _appliedDraftIds.contains(draft.messageId))
+      return;
+    setState(() => _appliedDraftIds.add(draft.messageId));
+    try {
+      if (choice.schedule) {
+        final data = await _copilotRepo.applyAndSchedule(
+          conversation.conversationId,
+          draft.messageId,
+          _isVietnameseMode ? 'vi' : 'en',
+          milestones: choice.milestones,
+        );
+        if (!mounted) return;
+        if (data['schedule'] is Map<String, dynamic>) {
+          final proposal = AiProposalResponse.fromJson(data['schedule']);
+          if (proposal.proposalId != null) {
+            await showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => AiProposalSheet(
+                proposal: proposal,
+                onApproved: FocusSessionController().workChanged,
+              ),
+            );
+            return;
+          }
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              data['schedule_error'] == null
+                  ? 'Project applied. No new time slots.'
+                  : 'Project applied. Scheduling was unavailable.',
+            ),
           ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
+        );
+      } else {
+        final ok = await _copilotRepo.applyProjectDraft(
+          conversation.conversationId,
+          draft.messageId,
+          milestones: choice.milestones,
+        );
+        if (!ok) throw StateError('Could not apply this draft.');
+        if (mounted)
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Project draft applied.')),
+          );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _appliedDraftIds.remove(draft.messageId));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
+  Future<void> _pickTask() async {
+    final project = _selectedProject;
+    if (project == null) return;
+    try {
+      final tasks = await _projectRepo.getProjectTasks(project.id);
+      if (!mounted) return;
+      final task = await showModalBottomSheet<TaskModel>(
+        context: context,
+        useSafeArea: true,
+        builder: (ctx) => ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(title: Text('Choose a task to break down')),
+            if (tasks.isEmpty) const ListTile(title: Text('No tasks yet.')),
+            for (final t in tasks)
+              ListTile(
+                title: Text(t.title),
+                onTap: () => Navigator.pop(ctx, t),
+              ),
+          ],
         ),
       );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isVietnameseMode
-                ? 'Không thể áp dụng bản thiết kế vào dự án.'
-                : 'Unable to apply blueprint to project.',
+      if (mounted && task != null)
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => AiTaskDecomposeSheet(
+            task: task,
+            projectName: project.name,
+            onApplied: () {},
           ),
-          backgroundColor: AppColors.danger,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+        );
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -338,7 +412,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
   void _showProjectPicker() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -356,14 +430,18 @@ class _CopilotScreenState extends State<CopilotScreen> {
                     _isVietnameseMode
                         ? 'Chọn dự án để trò chuyện với AI'
                         : 'Select Project for Copilot',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: AppColors.textMuted, size: 20),
+                    icon: Icon(
+                      Icons.close,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      size: 20,
+                    ),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -376,31 +454,45 @@ class _CopilotScreenState extends State<CopilotScreen> {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: _projects.length,
-                  separatorBuilder: (_, _) => const Divider(color: AppColors.surfaceBorder, height: 1),
+                  separatorBuilder: (_, _) => Divider(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                    height: 1,
+                  ),
                   itemBuilder: (_, index) {
                     final p = _projects[index];
                     final isSelected = _selectedProject?.id == p.id;
                     return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       leading: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.primary.withValues(alpha: 0.15)
-                              : AppColors.surfaceBorder.withValues(alpha: 0.3),
+                              ? Theme.of(context).colorScheme.primary
+                                    .withValues(alpha: 0.15)
+                              : Theme.of(context).colorScheme.outlineVariant
+                                    .withValues(alpha: 0.3),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Icon(
                           Icons.folder_outlined,
-                          color: isSelected ? AppColors.primary : AppColors.textMuted,
+                          color: isSelected
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
                           size: 20,
                         ),
                       ),
                       title: Text(
                         p.name,
                         style: TextStyle(
-                          color: isSelected ? AppColors.primary : AppColors.textPrimary,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                          color: isSelected
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.onSurface,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.w500,
                           fontSize: 14,
                         ),
                       ),
@@ -408,10 +500,17 @@ class _CopilotScreenState extends State<CopilotScreen> {
                         _isVietnameseMode
                             ? 'Hạn chót: ${p.deadline ?? 'Chưa đặt'}'
                             : 'Due: ${p.deadline ?? 'Not set'}',
-                        style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
                       ),
                       trailing: isSelected
-                          ? const Icon(Icons.check_circle, color: AppColors.primary, size: 20)
+                          ? Icon(
+                              Icons.check_circle,
+                              color: Theme.of(context).colorScheme.primary,
+                              size: 20,
+                            )
                           : null,
                       onTap: () {
                         Navigator.pop(ctx);
@@ -436,7 +535,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
   void _showConversationsList() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -454,16 +553,22 @@ class _CopilotScreenState extends State<CopilotScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _isVietnameseMode ? 'Lịch sử trò chuyện' : 'Chat History',
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
+                        _isVietnameseMode
+                            ? 'Lịch sử trò chuyện'
+                            : 'Chat History',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
-                        _selectedProject?.name ?? (_isVietnameseMode ? 'Dự án' : 'Project'),
-                        style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                        _selectedProject?.name ??
+                            (_isVietnameseMode ? 'Dự án' : 'Project'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
@@ -478,9 +583,12 @@ class _CopilotScreenState extends State<CopilotScreen> {
                       style: const TextStyle(fontSize: 12),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -501,44 +609,66 @@ class _CopilotScreenState extends State<CopilotScreen> {
                             _isVietnameseMode
                                 ? 'Chưa có cuộc trò chuyện nào trong dự án này.'
                                 : 'No conversation history for this project yet.',
-                            style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       )
                     : ListView.separated(
                         shrinkWrap: true,
                         itemCount: _conversations.length,
-                        separatorBuilder: (_, _) => const Divider(
-                          color: AppColors.surfaceBorder,
+                        separatorBuilder: (_, _) => Divider(
+                          color: Theme.of(context).colorScheme.outlineVariant,
                           height: 1,
                         ),
                         itemBuilder: (_, index) {
                           final c = _conversations[index];
-                          final isActive = _activeConversation?.conversationId == c.conversationId;
+                          final isActive =
+                              _activeConversation?.conversationId ==
+                              c.conversationId;
                           final dateStr =
                               '${c.createdAt.day.toString().padLeft(2, '0')}/${c.createdAt.month.toString().padLeft(2, '0')} ${c.createdAt.hour.toString().padLeft(2, '0')}:${c.createdAt.minute.toString().padLeft(2, '0')}';
 
                           return ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
                             leading: Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 color: isActive
-                                    ? AppColors.primary.withValues(alpha: 0.15)
-                                    : AppColors.surfaceBorder.withValues(alpha: 0.3),
+                                    ? Theme.of(context).colorScheme.primary
+                                          .withValues(alpha: 0.15)
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant
+                                          .withValues(alpha: 0.3),
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
                                 Icons.chat_bubble_outline,
-                                color: isActive ? AppColors.primary : AppColors.textMuted,
+                                color: isActive
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                                 size: 18,
                               ),
                             ),
                             title: Text(
                               c.title.isNotEmpty ? c.title : 'Project Planning',
                               style: TextStyle(
-                                color: isActive ? AppColors.primary : AppColors.textPrimary,
-                                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                                color: isActive
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context).colorScheme.onSurface,
+                                fontWeight: isActive
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
                                 fontSize: 13,
                               ),
                               maxLines: 1,
@@ -546,23 +676,46 @@ class _CopilotScreenState extends State<CopilotScreen> {
                             ),
                             subtitle: Text(
                               dateStr,
-                              style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontSize: 11,
+                              ),
                             ),
                             trailing: c.status == 'applied'
                                 ? Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.primary.withValues(alpha: 0.15),
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary
+                                          .withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
-                                    child: const Text(
+                                    child: Text(
                                       'Applied',
-                                      style: TextStyle(color: AppColors.primary, fontSize: 10, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   )
                                 : (isActive
-                                    ? const Icon(Icons.check, color: AppColors.primary, size: 18)
-                                    : null),
+                                      ? Icon(
+                                          Icons.check,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                          size: 18,
+                                        )
+                                      : null),
                             onTap: () {
                               Navigator.pop(ctx);
                               if (!isActive) {
@@ -583,87 +736,77 @@ class _CopilotScreenState extends State<CopilotScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Icon(Icons.psychology, color: AppColors.primary, size: 18),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'Project Copilot',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                const Text(
-                  'Metanoia AI Engine • Project Breakdown',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
-                ),
-              ],
-            ),
-          ],
+        title: const Text(
+          'Project chat',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
         actions: [
           IconButton(
-            tooltip: _isVietnameseMode ? 'Lịch sử cuộc trò chuyện' : 'Chat History',
-            icon: const Icon(Icons.forum_outlined, color: AppColors.primary),
+            tooltip: 'Break down a task',
+            onPressed: _selectedProject == null ? null : _pickTask,
+            icon: const Icon(Icons.account_tree_outlined),
+          ),
+          IconButton(
+            tooltip: _isVietnameseMode
+                ? 'Lịch sử cuộc trò chuyện'
+                : 'Chat History',
+            icon: Icon(
+              Icons.forum_outlined,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             onPressed: _conversations.isNotEmpty || _selectedProject != null
                 ? _showConversationsList
                 : null,
           ),
           IconButton(
-            tooltip: _isVietnameseMode ? 'Tạo phiên chat mới' : 'Start New Chat',
-            icon: const Icon(Icons.add_comment_outlined, color: AppColors.textSecondary),
+            tooltip: _isVietnameseMode
+                ? 'Tạo phiên chat mới'
+                : 'Start New Chat',
+            icon: Icon(
+              Icons.add_comment_outlined,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             onPressed: () => _handleStartNewChat(),
           ),
         ],
       ),
       body: _isLoadingProjects
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+          ? Center(
+              child: CircularProgressIndicator(
+                color: Theme.of(context).colorScheme.primary,
+              ),
             )
           : Column(
               children: [
                 // PROJECT SELECTOR BANNER
                 Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.surfaceBorder),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.inventory_2_outlined, color: AppColors.primary, size: 16),
+                      Icon(
+                        Icons.inventory_2_outlined,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 16,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -672,9 +815,11 @@ class _CopilotScreenState extends State<CopilotScreen> {
                             Text(
                               _selectedProject != null
                                   ? _selectedProject!.name
-                                  : (_isVietnameseMode ? 'Chưa chọn dự án' : 'No project selected'),
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
+                                  : (_isVietnameseMode
+                                        ? 'Chưa chọn dự án'
+                                        : 'No project selected'),
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface,
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -684,9 +829,13 @@ class _CopilotScreenState extends State<CopilotScreen> {
                               Text(
                                 _activeConversation!.title.isNotEmpty
                                     ? _activeConversation!.title
-                                    : (_isVietnameseMode ? 'Phiên thảo luận hiện tại' : 'Current discussion session'),
-                                style: const TextStyle(
-                                  color: AppColors.textMuted,
+                                    : (_isVietnameseMode
+                                          ? 'Phiên thảo luận hiện tại'
+                                          : 'Current discussion session'),
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                   fontSize: 11,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -696,17 +845,24 @@ class _CopilotScreenState extends State<CopilotScreen> {
                       ),
                       TextButton.icon(
                         onPressed: _showProjectPicker,
-                        icon: const Icon(Icons.swap_horiz, size: 14, color: AppColors.primary),
+                        icon: Icon(
+                          Icons.swap_horiz,
+                          size: 14,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                         label: Text(
                           _isVietnameseMode ? 'Đổi dự án' : 'Switch',
-                          style: const TextStyle(
-                            color: AppColors.primary,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
@@ -729,13 +885,15 @@ class _CopilotScreenState extends State<CopilotScreen> {
                       return ActionChip(
                         label: Text(
                           prompt,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 11,
                           ),
                         ),
-                        backgroundColor: AppColors.surface,
-                        side: const BorderSide(color: AppColors.surfaceBorder),
+                        backgroundColor: Theme.of(context).colorScheme.surface,
+                        side: BorderSide(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
@@ -750,12 +908,17 @@ class _CopilotScreenState extends State<CopilotScreen> {
                 // CHAT STREAM OR LOADING
                 Expanded(
                   child: _isLoadingChat
-                      ? const Center(
-                          child: CircularProgressIndicator(color: AppColors.primary),
+                      ? Center(
+                          child: CircularProgressIndicator(
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         )
                       : ListView.builder(
                           controller: _scrollController,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
                           itemCount: _messages.length,
                           itemBuilder: (context, index) {
                             final msg = _messages[index];
@@ -767,16 +930,19 @@ class _CopilotScreenState extends State<CopilotScreen> {
                 // TYPING INDICATOR
                 if (_isTyping)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
                     alignment: Alignment.centerLeft,
                     child: Row(
                       children: [
-                        const SizedBox(
+                        SizedBox(
                           width: 14,
                           height: 14,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: AppColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -785,7 +951,10 @@ class _CopilotScreenState extends State<CopilotScreen> {
                               ? 'AI Copilot đang phân tích brief và hoạch định...'
                               : 'AI Copilot is analyzing brief and planning...',
                           style: TextStyle(
-                            color: AppColors.textSecondary.withValues(alpha: 0.8),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant
+                                .withValues(alpha: 0.8),
                             fontSize: 12,
                             fontStyle: FontStyle.italic,
                           ),
@@ -813,8 +982,8 @@ class _CopilotScreenState extends State<CopilotScreen> {
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: const BoxDecoration(
-                color: AppColors.primaryTint,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(16),
                   topRight: Radius.circular(16),
@@ -824,8 +993,8 @@ class _CopilotScreenState extends State<CopilotScreen> {
               ),
               child: Text(
                 msg.content,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 14,
                   height: 1.4,
                 ),
@@ -834,7 +1003,10 @@ class _CopilotScreenState extends State<CopilotScreen> {
             const SizedBox(height: 4),
             Text(
               timeStr,
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 10),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 10,
+              ),
             ),
           ],
         ),
@@ -853,20 +1025,21 @@ class _CopilotScreenState extends State<CopilotScreen> {
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.2),
+                  color: Theme.of(context).colorScheme.primary
+                      .withValues(alpha: 0.2),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.auto_awesome,
-                  color: AppColors.primary,
+                  color: Theme.of(context).colorScheme.primary,
                   size: 14,
                 ),
               ),
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 'Metanoia AI',
                 style: TextStyle(
-                  color: AppColors.primary,
+                  color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
                 ),
@@ -874,7 +1047,10 @@ class _CopilotScreenState extends State<CopilotScreen> {
               const SizedBox(width: 8),
               Text(
                 timeStr,
-                style: const TextStyle(color: AppColors.textMuted, fontSize: 10),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 10,
+                ),
               ),
             ],
           ),
@@ -882,17 +1058,19 @@ class _CopilotScreenState extends State<CopilotScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.surfaceBorder),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   msg.content,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 14,
                     height: 1.5,
                   ),
@@ -914,16 +1092,20 @@ class _CopilotScreenState extends State<CopilotScreen> {
 
     // Determine language of the draft card:
     // Follows overall language mode, or detects language directly inside draft content!
-    final bool isViCard = _isVietnameseMode ||
-        (draft.milestones.isNotEmpty && _detectVietnamese(draft.milestones.first.title)) ||
+    final bool isViCard =
+        _isVietnameseMode ||
+        (draft.milestones.isNotEmpty &&
+            _detectVietnamese(draft.milestones.first.title)) ||
         (draft.warnings.isNotEmpty && _detectVietnamese(draft.warnings.first));
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -932,15 +1114,19 @@ class _CopilotScreenState extends State<CopilotScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const Icon(Icons.architecture, color: AppColors.primary, size: 18),
+              Icon(
+                Icons.architecture,
+                color: Theme.of(context).colorScheme.primary,
+                size: 18,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   isViCard
                       ? 'Đề Xuất Phân Rã Dự Án (Blueprint)'
                       : 'Project Breakdown Blueprint',
-                  style: const TextStyle(
-                    color: AppColors.primary,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                   ),
@@ -951,15 +1137,16 @@ class _CopilotScreenState extends State<CopilotScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
+                  color: Theme.of(context).colorScheme.primary
+                      .withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   isViCard
                       ? '${draft.milestones.length} Giai đoạn'
                       : '${draft.milestones.length} ${draft.milestones.length == 1 ? 'Milestone' : 'Milestones'}',
-                  style: const TextStyle(
-                    color: AppColors.primary,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                   ),
@@ -975,9 +1162,11 @@ class _CopilotScreenState extends State<CopilotScreen> {
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.surfaceBorder),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -988,8 +1177,8 @@ class _CopilotScreenState extends State<CopilotScreen> {
                       Expanded(
                         child: Text(
                           m.title,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
                           ),
@@ -999,15 +1188,20 @@ class _CopilotScreenState extends State<CopilotScreen> {
                       if (m.deadline.isNotEmpty) ...[
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceBorder,
+                            color: Theme.of(context).colorScheme.outlineVariant,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
-                            isViCard ? 'Hạn: ${m.deadline}' : 'Due: ${m.deadline}',
-                            style: const TextStyle(
-                              color: AppColors.primary,
+                            isViCard
+                                ? 'Hạn: ${m.deadline}'
+                                : 'Due: ${m.deadline}',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1019,71 +1213,81 @@ class _CopilotScreenState extends State<CopilotScreen> {
                   const SizedBox(height: 8),
 
                   // Tasks under this milestone
-                  ...m.tasks.map((t) => Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              margin: const EdgeInsets.only(top: 4),
-                              width: 6,
-                              height: 6,
-                              decoration: const BoxDecoration(
-                                color: AppColors.primary,
-                                shape: BoxShape.circle,
-                              ),
+                  ...m.tasks.map(
+                    (t) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            margin: const EdgeInsets.only(top: 4),
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary,
+                              shape: BoxShape.circle,
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  t.title,
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                if (t.reason != null && t.reason!.isNotEmpty)
                                   Text(
-                                    t.title,
-                                    style: const TextStyle(
-                                      color: AppColors.textPrimary,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
+                                    t.reason!,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                      fontSize: 10,
                                     ),
                                   ),
-                                  if (t.reason != null && t.reason!.isNotEmpty)
-                                    Text(
-                                      t.reason!,
-                                      style: const TextStyle(
-                                        color: AppColors.textMuted,
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              t.domain.name,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontSize: 10,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                              decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                t.domain.name,
-                                style: const TextStyle(
-                                  color: AppColors.primary,
-                                  fontSize: 10,
-                                ),
-                              ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${t.estimatedMinutes}m',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
                             ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${t.estimatedMinutes}m',
-                              style: const TextStyle(
-                                color: AppColors.primary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             );
@@ -1093,7 +1297,8 @@ class _CopilotScreenState extends State<CopilotScreen> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.surface.withValues(alpha: 0.5),
+              color: Theme.of(context).colorScheme.surface
+                  .withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Column(
@@ -1104,7 +1309,10 @@ class _CopilotScreenState extends State<CopilotScreen> {
                   children: [
                     Text(
                       isViCard ? 'Khối lượng:' : 'Workload:',
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -1113,8 +1321,8 @@ class _CopilotScreenState extends State<CopilotScreen> {
                             ? '${(draft.numbers.totalEstimatedMinutes / 60).toStringAsFixed(1)}h (Gốc) → ${(draft.numbers.totalAdjustedMinutes / 60).toStringAsFixed(1)}h (Kbias)'
                             : '${(draft.numbers.totalEstimatedMinutes / 60).toStringAsFixed(1)}h (Base) → ${(draft.numbers.totalAdjustedMinutes / 60).toStringAsFixed(1)}h (Kbias)',
                         textAlign: TextAlign.end,
-                        style: const TextStyle(
-                          color: AppColors.primary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1128,7 +1336,10 @@ class _CopilotScreenState extends State<CopilotScreen> {
                     children: [
                       Text(
                         isViCard ? 'Thời gian còn lại:' : 'Remaining Time:',
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 11,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -1137,8 +1348,8 @@ class _CopilotScreenState extends State<CopilotScreen> {
                               ? '${draft.numbers.daysLeft} ngày trước deadline'
                               : '${draft.numbers.daysLeft} days until deadline',
                           textAlign: TextAlign.end,
-                          style: const TextStyle(
-                            color: AppColors.primary,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                           ),
@@ -1159,18 +1370,29 @@ class _CopilotScreenState extends State<CopilotScreen> {
                 margin: const EdgeInsets.only(bottom: 4),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.warning.withValues(alpha: 0.1),
+                  color: Theme.of(context).colorScheme.tertiary
+                      .withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.tertiary
+                        .withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 14),
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: Theme.of(context).colorScheme.tertiary,
+                      size: 14,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         w,
-                        style: const TextStyle(color: AppColors.warning, fontSize: 11),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.tertiary,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                   ],
@@ -1193,12 +1415,21 @@ class _CopilotScreenState extends State<CopilotScreen> {
               label: Text(
                 isApplied
                     ? (isViCard ? 'Đã áp dụng vào dự án' : 'Applied to Project')
-                    : (isViCard ? 'Áp Dụng Bản Kế Hoạch Vào Dự Án' : 'Apply Blueprint to Project'),
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    : (isViCard
+                          ? 'Áp Dụng Bản Kế Hoạch Vào Dự Án'
+                          : 'Review & apply'),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: isApplied ? AppColors.surface : AppColors.primary,
-                foregroundColor: isApplied ? AppColors.textPrimary : AppColors.onPrimary,
+                backgroundColor: isApplied
+                    ? Theme.of(context).colorScheme.surface
+                    : Theme.of(context).colorScheme.primary,
+                foregroundColor: isApplied
+                    ? Theme.of(context).colorScheme.onSurface
+                    : Theme.of(context).colorScheme.onPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -1214,9 +1445,11 @@ class _CopilotScreenState extends State<CopilotScreen> {
   Widget _buildInputBar() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.surfaceBorder)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -1226,18 +1459,26 @@ class _CopilotScreenState extends State<CopilotScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppColors.surfaceBorder),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
                 ),
                 child: TextField(
                   controller: _textController,
-                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 14,
+                  ),
                   decoration: InputDecoration(
                     hintText: _isVietnameseMode
                         ? 'Nhập brief dự án hoặc câu hỏi cho Copilot...'
                         : 'Enter project brief or message for Copilot...',
-                    hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+                    hintStyle: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
                     border: InputBorder.none,
                   ),
                   onSubmitted: (_isTyping || _isLoadingChat)
@@ -1248,12 +1489,16 @@ class _CopilotScreenState extends State<CopilotScreen> {
             ),
             const SizedBox(width: 10),
             Container(
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary,
                 shape: BoxShape.circle,
               ),
               child: IconButton(
-                icon: const Icon(Icons.arrow_upward, color: Colors.white, size: 20),
+                icon: const Icon(
+                  Icons.arrow_upward,
+                  color: Colors.white,
+                  size: 20,
+                ),
                 onPressed: (_isTyping || _isLoadingChat)
                     ? null
                     : () => _handleSendMessage(),

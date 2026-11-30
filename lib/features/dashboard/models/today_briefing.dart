@@ -31,6 +31,7 @@ class TodayBriefing {
 }
 
 class TopTask {
+  final String? taskId;
   final String title;
   final String projectName;
   final DateTime deadline;
@@ -39,6 +40,7 @@ class TopTask {
   final String? similarWarning; // "Similar tasks took 1.4× the plan…"
 
   const TopTask({
+    this.taskId,
     required this.title,
     required this.projectName,
     required this.deadline,
@@ -50,6 +52,7 @@ class TopTask {
   factory TopTask.fromJson(Map<String, dynamic> json) {
     final warning = json['similar_warning'] as Map<String, dynamic>?;
     return TopTask(
+      taskId: _text(json['task_id']),
       title: _text(json['title']) ?? '',
       projectName: _text(json['project_name']) ?? '',
       deadline: DateTime.parse(json['deadline'] as String).toLocal(),
@@ -64,21 +67,24 @@ class TopTask {
 }
 
 class AtRiskTask {
+  final String? taskId;
   final String title;
   final DateTime deadline;
   final int missingMinutes;
 
   const AtRiskTask({
+    this.taskId,
     required this.title,
     required this.deadline,
     required this.missingMinutes,
   });
 
   factory AtRiskTask.fromJson(Map<String, dynamic> json) => AtRiskTask(
-        title: _text(json['title']) ?? '',
-        deadline: DateTime.parse(json['deadline'] as String).toLocal(),
-        missingMinutes: json['missing_minutes'] as int? ?? 0,
-      );
+    taskId: _text(json['task_id']),
+    title: _text(json['title']) ?? '',
+    deadline: DateTime.parse(json['deadline'] as String).toLocal(),
+    missingMinutes: json['missing_minutes'] as int? ?? 0,
+  );
 }
 
 String? _text(Object? value) {

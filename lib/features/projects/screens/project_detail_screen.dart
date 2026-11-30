@@ -1,4 +1,10 @@
+import '../../focus/logic/focus_session_controller.dart';
+import '../../focus/widgets/start_focus.dart';
+import 'create_task_dialog.dart';
+import 'milestone_form_dialog.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../onboarding/data/onboarding_repository.dart';
 import '../data/project_repository.dart';
@@ -29,13 +35,70 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   String _taskFilter = 'all'; // 'all', 'pending', 'done'
 
   @override
+  void dispose() {
+    FocusSessionController().changes.removeListener(_reloadWork);
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
+    FocusSessionController().changes.addListener(_reloadWork);
     _project = widget.project;
     _refreshProject();
     _loadTasks();
     _loadMilestones();
     _loadDefaultDomain();
+  }
+
+  Future<void> _reloadWork() async {
+    await Future.wait([
+      _refreshProject(),
+      _loadTasks(),
+      _loadMilestones(),
+      for (final id in _expandedTaskIds.toList()) _loadSubTasksForTask(id),
+    ]);
+  }
+
+  Future<void> _startTask(TaskModel task, [String? subId]) async {
+    try {
+      await openFocus(
+        context,
+        taskId: task.id,
+        subTaskId: subId,
+        plannedDurationMinutes: task.estimatedMinutes,
+      );
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _addMilestone() async {
+    final m = await showModalBottomSheet<MilestoneModel>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => MilestoneFormDialog(
+        projectId: _project.id,
+        defaultOrderIndex: _milestones.length + 1,
+      ),
+    );
+    if (mounted && m != null) await _loadMilestones();
+  }
+
+  Future<void> _addTask() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => CreateTaskDialog(
+        projectId: _project.id,
+        initialMilestones: _milestones,
+        onTaskCreated: _reloadWork,
+      ),
+    );
   }
 
   Future<void> _refreshProject() async {
@@ -82,7 +145,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
   Future<void> _loadSubTasksForTask(String taskId) async {
     try {
-      final subtasks = await _repository.getSubTasks(taskId);
+      final subtasks = await _repository.getSubTasks(taskId, strict: true);
       if (mounted) {
         setState(() {
           _subTasksMap[taskId] = subtasks;
@@ -105,7 +168,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     });
 
     try {
-      await _repository.updateTaskStatus(task, newStatus, _defaultDomainId ?? '');
+      await _repository.updateTaskStatus(
+        task,
+        newStatus,
+        _defaultDomainId ?? '',
+      );
       _loadTasks();
     } catch (e) {
       _loadTasks();
@@ -113,7 +180,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: AppColors.danger,
+            backgroundColor: Theme.of(context).colorScheme.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -149,7 +216,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to update subtask: $e'),
-            backgroundColor: AppColors.danger,
+            backgroundColor: Theme.of(context).colorScheme.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -161,20 +228,32 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Confirm Deletion', style: TextStyle(color: AppColors.textPrimary)),
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        title: Text(
+          'Confirm Deletion',
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+        ),
         content: Text(
           'Are you sure you want to delete task "${task.title}"?',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
             child: const Text('Delete', style: TextStyle(color: Colors.white)),
           ),
         ],
@@ -187,9 +266,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         _loadTasks();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Task deleted.'),
-              backgroundColor: AppColors.primary,
+              backgroundColor: Theme.of(context).colorScheme.primary,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -199,7 +278,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(e.toString().replaceAll('Exception: ', '')),
-              backgroundColor: AppColors.danger,
+              backgroundColor: Theme.of(context).colorScheme.error,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -247,13 +326,17 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     final taskRatePct = (_taskCompletionRate * 100).round();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: RefreshIndicator(
-          color: AppColors.primary,
-          backgroundColor: AppColors.surface,
+          color: Theme.of(context).colorScheme.primary,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           onRefresh: () async {
-            await Future.wait([_refreshProject(), _loadTasks(), _loadMilestones()]);
+            await Future.wait([
+              _refreshProject(),
+              _loadTasks(),
+              _loadMilestones(),
+            ]);
           },
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -265,7 +348,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   child: Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary, size: 20),
+                        icon: Icon(
+                          Icons.arrow_back,
+                          color: Theme.of(context).colorScheme.onSurface,
+                          size: 20,
+                        ),
                         onPressed: () => Navigator.pop(context),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
@@ -274,26 +361,35 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       Expanded(
                         child: Row(
                           children: [
-                            const Text(
+                            Text(
                               'PROJECTS',
                               style: TextStyle(
-                                color: AppColors.textMuted,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 0.8,
                               ),
                             ),
-                            const Text(
+                            Text(
                               '  /  ',
-                              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontSize: 12,
+                              ),
                             ),
                             Flexible(
                               child: Text(
                                 _project.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -304,17 +400,30 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       ),
                       Container(
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: Theme.of(context).colorScheme.surface,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.surfaceBorder),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
                         ),
                         child: IconButton(
-                          icon: const Icon(Icons.refresh, size: 18, color: AppColors.primary),
+                          icon: Icon(
+                            Icons.refresh,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                           onPressed: () async {
-                            await Future.wait([_refreshProject(), _loadTasks(), _loadMilestones()]);
+                            await Future.wait([
+                              _refreshProject(),
+                              _loadTasks(),
+                              _loadMilestones(),
+                            ]);
                           },
                           tooltip: 'Refresh details',
-                          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                          constraints: const BoxConstraints(
+                            minWidth: 36,
+                            minHeight: 36,
+                          ),
                           padding: EdgeInsets.zero,
                         ),
                       ),
@@ -326,13 +435,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               // 2. Hero Card (Status pill, Short ID, Title, Description, Client)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
                   child: Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,11 +454,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.15),
+                                color: Theme.of(context).colorScheme.primary
+                                    .withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                                border: Border.all(
+                                  color: Theme.of(context).colorScheme.primary
+                                      .withValues(alpha: 0.3),
+                                ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -352,16 +473,20 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   Container(
                                     width: 6,
                                     height: 6,
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.primary,
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                       shape: BoxShape.circle,
                                     ),
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
                                     _project.status.toUpperCase(),
-                                    style: const TextStyle(
-                                      color: AppColors.primary,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 0.8,
@@ -373,34 +498,58 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             const SizedBox(width: 8),
                             Text(
                               _project.shortId,
-                              style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontSize: 11,
+                              ),
                             ),
                             const Spacer(),
-                            if (_project.clientName != null && _project.clientName!.isNotEmpty)
+                            if (_project.clientName != null &&
+                                _project.clientName!.isNotEmpty)
                               InkWell(
                                 onTap: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
-                                        builder: (_) => const ClientsScreen()),
+                                      builder: (_) => const ClientsScreen(),
+                                    ),
                                   );
                                 },
                                 borderRadius: BorderRadius.circular(6),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.cardBackground,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerLow,
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: AppColors.surfaceBorder),
+                                    border: Border.all(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
+                                    ),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.person_outline, size: 12, color: AppColors.primary),
+                                      Icon(
+                                        Icons.person_outline,
+                                        size: 12,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
+                                      ),
                                       const SizedBox(width: 4),
                                       Text(
                                         _project.clientName!,
-                                        style: const TextStyle(
-                                          color: AppColors.textSecondary,
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
                                           fontSize: 11,
                                           fontWeight: FontWeight.w500,
                                         ),
@@ -414,8 +563,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         const SizedBox(height: 12),
                         Text(
                           _project.name,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
                             letterSpacing: -0.5,
@@ -423,13 +572,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          _project.description != null && _project.description!.isNotEmpty
+                          _project.description != null &&
+                                  _project.description!.isNotEmpty
                               ? _project.description!
                               : 'No description provided for this project.',
                           style: TextStyle(
-                            color: _project.description != null && _project.description!.isNotEmpty
-                                ? AppColors.textSecondary
-                                : AppColors.textMuted,
+                            color:
+                                _project.description != null &&
+                                    _project.description!.isNotEmpty
+                                ? Theme.of(context).colorScheme.onSurfaceVariant
+                                : Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                             fontSize: 13,
                             height: 1.4,
                           ),
@@ -443,7 +597,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               // 3. Real Execution KPIs (Tasks, Completion Rate, Milestones, Deadline)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final width = (constraints.maxWidth - 10) / 2;
@@ -455,7 +612,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             width: width,
                             label: 'TASKS',
                             value: '${_tasks.length}',
-                            subtitle: '$_pendingTaskCount pending · $_completedTaskCount done',
+                            subtitle:
+                                '$_pendingTaskCount pending · $_completedTaskCount done',
                             icon: Icons.checklist_outlined,
                             iconColor: AppColors.toneMeeting,
                           ),
@@ -463,10 +621,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             width: width,
                             label: 'COMPLETION',
                             value: '$taskRatePct%',
-                            subtitle: '$_completedTaskCount / ${_tasks.length} completed',
+                            subtitle:
+                                '$_completedTaskCount / ${_tasks.length} completed',
                             icon: Icons.check_circle_outline,
-                            iconColor: AppColors.primary,
-                            valueColor: AppColors.primary,
+                            iconColor: Theme.of(context).colorScheme.primary,
+                            valueColor: Theme.of(context).colorScheme.primary,
                           ),
                           _buildStatTile(
                             width: width,
@@ -474,16 +633,22 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             value: '${_milestones.length}',
                             subtitle: 'Web planned roadmap',
                             icon: Icons.flag_outlined,
-                            iconColor: AppColors.primary,
+                            iconColor: Theme.of(context).colorScheme.primary,
                           ),
                           _buildStatTile(
                             width: width,
                             label: 'DEADLINE',
-                            value: remainingDays >= 0 ? '${remainingDays}d left' : 'Overdue',
+                            value: remainingDays >= 0
+                                ? '${remainingDays}d left'
+                                : 'Overdue',
                             subtitle: _project.formattedDeadline,
                             icon: Icons.event_outlined,
-                            iconColor: remainingDays < 0 ? AppColors.danger : AppColors.warning,
-                            valueColor: remainingDays < 0 ? AppColors.danger : AppColors.warning,
+                            iconColor: remainingDays < 0
+                                ? Theme.of(context).colorScheme.error
+                                : Theme.of(context).colorScheme.tertiary,
+                            valueColor: remainingDays < 0
+                                ? Theme.of(context).colorScheme.error
+                                : Theme.of(context).colorScheme.tertiary,
                           ),
                         ],
                       );
@@ -495,13 +660,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               // 4. Timeline Schedule Progress Bar
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -509,10 +679,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               'TIMELINE SCHEDULE',
                               style: TextStyle(
-                                color: AppColors.primary,
+                                color: Theme.of(context).colorScheme.primary,
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 1.2,
@@ -520,8 +690,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             ),
                             Text(
                               '$progressPct% elapsed',
-                              style: const TextStyle(
-                                color: AppColors.primary,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary,
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -535,7 +705,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                           builder: (context, constraints) {
                             final totalWidth = constraints.maxWidth;
                             final todayRatio = _project.timelineProgress;
-                            final todayPos = (totalWidth * todayRatio).clamp(24.0, totalWidth - 24.0);
+                            final todayPos = (totalWidth * todayRatio).clamp(
+                              24.0,
+                              totalWidth - 24.0,
+                            );
 
                             return Stack(
                               clipBehavior: Clip.none,
@@ -545,7 +718,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   height: 6,
                                   width: totalWidth,
                                   decoration: BoxDecoration(
-                                    color: AppColors.surfaceBorder,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .outlineVariant,
                                     borderRadius: BorderRadius.circular(3),
                                   ),
                                 ),
@@ -554,7 +729,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   height: 6,
                                   width: totalWidth * todayRatio,
                                   decoration: BoxDecoration(
-                                    color: AppColors.primary,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                     borderRadius: BorderRadius.circular(3),
                                   ),
                                 ),
@@ -563,16 +740,27 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   top: 10,
                                   left: todayPos - 18,
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.cardBackground,
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: AppColors.surfaceBorder),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
                                     ),
-                                    child: const Text(
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerLow,
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .outlineVariant,
+                                      ),
+                                    ),
+                                    child: Text(
                                       'Today',
                                       style: TextStyle(
-                                        color: AppColors.textSecondary,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                         fontSize: 9,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -591,11 +779,21 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                           children: [
                             Text(
                               'Start: ${_project.formattedStartDate}',
-                              style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontSize: 11,
+                              ),
                             ),
                             Text(
                               'Due: ${_project.formattedDeadline}',
-                              style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontSize: 11,
+                              ),
                             ),
                           ],
                         ),
@@ -614,26 +812,37 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     children: [
                       Row(
                         children: [
-                          const Text(
+                          Text(
                             'Milestones',
                             style: TextStyle(
-                              color: AppColors.textPrimary,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
-                              color: AppColors.cardBackground,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerLow,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.surfaceBorder),
+                              border: Border.all(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant,
+                              ),
                             ),
                             child: Text(
                               '${_milestones.length}',
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -641,21 +850,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                           ),
                         ],
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.surfaceBorder),
-                        ),
-                        child: const Text(
-                          'Web Planned',
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                      IconButton(
+                        tooltip: 'Create milestone',
+                        icon: const Icon(Icons.add),
+                        onPressed: _addMilestone,
                       ),
                     ],
                   ),
@@ -666,22 +864,38 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               if (_milestones.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
                     child: Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.surfaceBorder),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                       ),
                       child: Row(
-                        children: const [
-                          Icon(Icons.flag_outlined, size: 18, color: AppColors.textMuted),
+                        children: [
+                          Icon(
+                            Icons.flag_outlined,
+                            size: 18,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
                           SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'No milestones set. Milestones are organized on the Web hub.',
-                              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                              'No milestones yet.',
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
                         ],
@@ -693,16 +907,13 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final m = _milestones[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _buildMilestoneCard(m),
-                        );
-                      },
-                      childCount: _milestones.length,
-                    ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final m = _milestones[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _buildMilestoneCard(m),
+                      );
+                    }, childCount: _milestones.length),
                   ),
                 ),
 
@@ -718,26 +929,39 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         children: [
                           Row(
                             children: [
-                              const Text(
+                              Text(
                                 'Tasks & Execution',
                                 style: TextStyle(
-                                  color: AppColors.textPrimary,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                   fontSize: 17,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               const SizedBox(width: 8),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.cardBackground,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerLow,
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: AppColors.surfaceBorder),
+                                  border: Border.all(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .outlineVariant,
+                                  ),
                                 ),
                                 child: Text(
                                   '${_tasks.length}',
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -745,18 +969,30 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               ),
                             ],
                           ),
+                          IconButton(
+                            tooltip: 'Create task',
+                            icon: const Icon(Icons.add),
+                            onPressed: _addTask,
+                          ),
                           if (_overdueCount > 0)
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.danger.withValues(alpha: 0.15),
+                                color: Theme.of(context).colorScheme.error
+                                    .withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: AppColors.danger.withValues(alpha: 0.4)),
+                                border: Border.all(
+                                  color: Theme.of(context).colorScheme.error
+                                      .withValues(alpha: 0.4),
+                                ),
                               ),
                               child: Text(
                                 '! $_overdueCount OVERDUE',
-                                style: const TextStyle(
-                                  color: AppColors.danger,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: 0.5,
@@ -772,9 +1008,17 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         children: [
                           _buildTaskFilterChip('All', 'all', _tasks.length),
                           const SizedBox(width: 8),
-                          _buildTaskFilterChip('Pending', 'pending', _pendingTaskCount),
+                          _buildTaskFilterChip(
+                            'Pending',
+                            'pending',
+                            _pendingTaskCount,
+                          ),
                           const SizedBox(width: 8),
-                          _buildTaskFilterChip('Done', 'done', _completedTaskCount),
+                          _buildTaskFilterChip(
+                            'Done',
+                            'done',
+                            _completedTaskCount,
+                          ),
                         ],
                       ),
                     ],
@@ -784,42 +1028,62 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
               // Tasks List / Loading / Empty
               if (_isLoadingTasks)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.all(32),
-                    child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
                   ),
                 )
               else if (_filteredTasks.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     child: Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.surfaceBorder),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                       ),
                       alignment: Alignment.center,
                       child: Column(
                         children: [
-                          const Icon(Icons.playlist_add_check, size: 36, color: AppColors.textMuted),
+                          Icon(
+                            Icons.playlist_add_check,
+                            size: 36,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
                           const SizedBox(height: 10),
                           Text(
                             _taskFilter == 'all'
                                 ? 'No tasks in this project yet.'
                                 : 'No $_taskFilter tasks found.',
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Tasks and work packages are structured on the Web workspace.',
-                            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                          Text(
+                            'No tasks match this view.',
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontSize: 12,
+                            ),
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -831,16 +1095,13 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
                   sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final task = _filteredTasks[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: _buildTaskCard(task),
-                        );
-                      },
-                      childCount: _filteredTasks.length,
-                    ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final task = _filteredTasks[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _buildTaskCard(task),
+                      );
+                    }, childCount: _filteredTasks.length),
                   ),
                 ),
             ],
@@ -863,9 +1124,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       width: width,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -875,8 +1136,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             children: [
               Text(
                 label,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.8,
@@ -891,7 +1152,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: valueColor ?? AppColors.textPrimary,
+              color: valueColor ?? Theme.of(context).colorScheme.onSurface,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -901,8 +1162,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.textMuted,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 11,
             ),
           ),
@@ -919,10 +1180,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withValues(alpha: 0.15) : AppColors.surface,
+          color: isSelected
+              ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.15)
+              : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.surfaceBorder,
+            color: isSelected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
         child: Row(
@@ -931,7 +1196,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                color: isSelected
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
               ),
@@ -940,13 +1207,17 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary : AppColors.cardBackground,
+                color: isSelected
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
                 '$count',
                 style: TextStyle(
-                  color: isSelected ? AppColors.onPrimary : AppColors.textMuted,
+                  color: isSelected
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                 ),
@@ -974,10 +1245,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isExpanded ? AppColors.primary.withValues(alpha: 0.6) : AppColors.surfaceBorder,
+          color: isExpanded
+              ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.6)
+              : Theme.of(context).colorScheme.outlineVariant,
           width: isExpanded ? 1.2 : 1.0,
         ),
       ),
@@ -1008,8 +1281,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     child: Padding(
                       padding: const EdgeInsets.only(top: 2, right: 8),
                       child: Icon(
-                        isDone ? Icons.check_box : Icons.check_box_outline_blank,
-                        color: isDone ? AppColors.primary : AppColors.textMuted,
+                        isDone
+                            ? Icons.check_box
+                            : Icons.check_box_outline_blank,
+                        color: isDone
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
                         size: 20,
                       ),
                     ),
@@ -1023,10 +1300,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         Text(
                           task.title,
                           style: TextStyle(
-                            color: isDone ? AppColors.textMuted : AppColors.textPrimary,
+                            color: isDone
+                                ? Theme.of(context).colorScheme.onSurfaceVariant
+                                : Theme.of(context).colorScheme.onSurface,
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            decoration: isDone ? TextDecoration.lineThrough : null,
+                            decoration: isDone
+                                ? TextDecoration.lineThrough
+                                : null,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -1039,16 +1320,27 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             // Milestone badge (if assigned)
                             if (milestoneName.isNotEmpty)
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.cardBackground,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerLow,
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: AppColors.surfaceBorder),
+                                  border: Border.all(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .outlineVariant,
+                                  ),
                                 ),
                                 child: Text(
                                   milestoneName,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -1057,24 +1349,35 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
                             // Task Type
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: task.taskType.toLowerCase() == 'fixed'
-                                    ? AppColors.warning.withValues(alpha: 0.15)
-                                    : AppColors.cardBackground,
+                                    ? Theme.of(context).colorScheme.tertiary
+                                          .withValues(alpha: 0.15)
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerLow,
                                 borderRadius: BorderRadius.circular(4),
                                 border: Border.all(
                                   color: task.taskType.toLowerCase() == 'fixed'
-                                      ? AppColors.warning.withValues(alpha: 0.4)
-                                      : AppColors.surfaceBorder,
+                                      ? Theme.of(context).colorScheme.tertiary
+                                            .withValues(alpha: 0.4)
+                                      : Theme.of(context)
+                                            .colorScheme
+                                            .outlineVariant,
                                 ),
                               ),
                               child: Text(
                                 task.taskType,
                                 style: TextStyle(
                                   color: task.taskType.toLowerCase() == 'fixed'
-                                      ? AppColors.warning
-                                      : AppColors.textMuted,
+                                      ? Theme.of(context).colorScheme.tertiary
+                                      : Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -1085,12 +1388,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.event_outlined, size: 12, color: AppColors.primary),
+                                Icon(
+                                  Icons.event_outlined,
+                                  size: 12,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
                                 const SizedBox(width: 3),
                                 Text(
                                   dateStr,
-                                  style: const TextStyle(
-                                    color: AppColors.primary,
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -1102,11 +1411,22 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.timer_outlined, size: 12, color: AppColors.textMuted),
+                                Icon(
+                                  Icons.timer_outlined,
+                                  size: 12,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                                 const SizedBox(width: 3),
                                 Text(
                                   '${durationMins}m',
-                                  style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                    fontSize: 11,
+                                  ),
                                 ),
                               ],
                             ),
@@ -1121,16 +1441,25 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.danger),
+                        icon: Icon(
+                          Icons.delete_outline,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                         onPressed: () => _deleteTask(task),
                         tooltip: 'Delete task',
                         padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                        constraints: const BoxConstraints(
+                          minWidth: 30,
+                          minHeight: 30,
+                        ),
                       ),
                       Icon(
-                        isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                        isExpanded
+                            ? Icons.keyboard_arrow_up
+                            : Icons.keyboard_arrow_down,
                         size: 20,
-                        color: AppColors.textMuted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ),
@@ -1143,40 +1472,59 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           if (isExpanded)
             Container(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              decoration: const BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(14)),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(14),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Divider(color: AppColors.surfaceBorder, height: 1),
+                  Divider(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                    height: 1,
+                  ),
                   const SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Subtasks Checklist',
                         style: TextStyle(
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
                         '${subtasks.where((s) => s.isDone).length}/${subtasks.length} done',
-                        style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 11,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
 
+                  if (subtasks.isEmpty &&
+                      _subTasksMap.containsKey(task.id) &&
+                      !['done', 'skipped'].contains(task.status.toLowerCase()))
+                    TextButton.icon(
+                      onPressed: () => _startTask(task),
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('Start focus'),
+                    ),
                   if (subtasks.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
                       child: Text(
                         'No subtasks break down. You can check off the parent task directly.',
-                        style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
                       ),
                     )
                   else
@@ -1185,28 +1533,63 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         onTap: () => _toggleSubTask(st, task.id),
                         borderRadius: BorderRadius.circular(6),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 6,
+                            horizontal: 4,
+                          ),
                           child: Row(
                             children: [
                               Icon(
-                                st.isDone ? Icons.check_circle : Icons.radio_button_unchecked,
+                                st.isDone
+                                    ? Icons.check_circle
+                                    : Icons.radio_button_unchecked,
                                 size: 16,
-                                color: st.isDone ? AppColors.primary : AppColors.textMuted,
+                                color: st.isDone
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                               ),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   st.title,
                                   style: TextStyle(
-                                    color: st.isDone ? AppColors.textMuted : AppColors.textPrimary,
+                                    color: st.isDone
+                                        ? Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant
+                                        : Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
                                     fontSize: 13,
-                                    decoration: st.isDone ? TextDecoration.lineThrough : null,
+                                    decoration: st.isDone
+                                        ? TextDecoration.lineThrough
+                                        : null,
                                   ),
                                 ),
                               ),
+                              if (![
+                                    'done',
+                                    'skipped',
+                                  ].contains(st.status.toLowerCase()) &&
+                                  ![
+                                    'done',
+                                    'skipped',
+                                  ].contains(task.status.toLowerCase()))
+                                IconButton(
+                                  tooltip: 'Start subtask',
+                                  onPressed: () => _startTask(task, st.id),
+                                  icon: const Icon(Icons.play_arrow),
+                                ),
                               Text(
                                 '${st.estimatedMinutes}m',
-                                style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 11,
+                                ),
                               ),
                             ],
                           ),
@@ -1225,18 +1608,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     Color statusColor;
     switch (m.status.toLowerCase()) {
       case 'inprogress':
-        statusColor = AppColors.warning;
+        statusColor = Theme.of(context).colorScheme.tertiary;
         break;
       case 'delivered':
       case 'approved':
-        statusColor = AppColors.primary;
+        statusColor = Theme.of(context).colorScheme.primary;
         break;
       case 'inrevision':
         statusColor = AppColors.toneReading;
         break;
       case 'planned':
       default:
-        statusColor = AppColors.textSecondary;
+        statusColor = Theme.of(context).colorScheme.onSurfaceVariant;
         break;
     }
 
@@ -1251,9 +1634,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1263,14 +1646,16 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.cardBackground,
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.surfaceBorder),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
               child: Text(
                 '#${m.orderIndex}',
-                style: const TextStyle(
-                  color: AppColors.primary,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                 ),
@@ -1285,8 +1670,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 children: [
                   Text(
                     m.name,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
@@ -1296,7 +1681,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     children: [
                       // Status badge
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(4),
@@ -1312,17 +1700,29 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       ),
                       const SizedBox(width: 8),
                       // Due date
-                      const Icon(Icons.event_outlined, size: 12, color: AppColors.textMuted),
+                      Icon(
+                        Icons.event_outlined,
+                        size: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         dueStr,
-                        style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 11,
+                        ),
                       ),
                       if (m.revisionCount > 0) ...[
                         const SizedBox(width: 8),
                         Text(
                           'Rev: ${m.revisionCount}',
-                          style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                            fontSize: 11,
+                          ),
                         ),
                       ],
                     ],

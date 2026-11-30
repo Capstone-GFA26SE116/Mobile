@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+
 import '../logic/focus_session_controller.dart';
 import '../widgets/focus_companion_view.dart';
 import '../widgets/focus_stop_bottom_sheet.dart';
@@ -27,7 +27,9 @@ class _FocusScreenState extends State<FocusScreen> {
         if (!_controller.isRunning) {
           // If stopped from elsewhere, safely close
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && Navigator.canPop(context)) {
+            if (mounted &&
+                ModalRoute.of(context)?.isCurrent == true &&
+                Navigator.canPop(context)) {
               Navigator.pop(context);
             }
           });
@@ -36,26 +38,32 @@ class _FocusScreenState extends State<FocusScreen> {
         final isOverrun = _controller.isOverrun;
         final roomForCompanion =
             MediaQuery.sizeOf(context).height >= _companionMinHeight;
-        final accentColor =
-            isOverrun ? AppColors.danger : AppColors.primary;
+        final accentColor = isOverrun
+            ? Theme.of(context).colorScheme.error
+            : Theme.of(context).colorScheme.primary;
         final title = _controller.currentSession?.taskTitle ?? 'Focus Session';
-        final subtask = _controller.currentSession?.subTaskTitle;
+        final subtask =
+            _controller.currentSession?.subTaskTitle ??
+            _controller.subTaskTitle;
 
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.keyboard_arrow_down,
-                  color: AppColors.textSecondary, size: 28),
+              icon: Icon(
+                Icons.keyboard_arrow_down,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                size: 28,
+              ),
               onPressed: () => Navigator.pop(context),
             ),
             centerTitle: true,
-            title: const Text(
+            title: Text(
               'Focus Session',
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
@@ -66,14 +74,17 @@ class _FocusScreenState extends State<FocusScreen> {
                   tooltip: _companionOn ? 'Hide companion' : 'Show companion',
                   icon: Icon(
                     _companionOn ? Icons.face : Icons.face_retouching_off,
-                    color: AppColors.textMuted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     size: 20,
                   ),
                   onPressed: () => setState(() => _companionOn = !_companionOn),
                 ),
               IconButton(
-                icon: const Icon(Icons.info_outline,
-                    color: AppColors.textMuted, size: 20),
+                icon: Icon(
+                  Icons.info_outline,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  size: 20,
+                ),
                 onPressed: () {
                   _showInfoDialog(context);
                 },
@@ -90,14 +101,16 @@ class _FocusScreenState extends State<FocusScreen> {
                   // Task Header
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 6),
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
-                      color: AppColors.cardBackground,
+                      color: Theme.of(context).colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: isOverrun
-                            ? AppColors.dangerBorder
-                            : AppColors.surfaceBorder,
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.outlineVariant,
                       ),
                     ),
                     child: Row(
@@ -131,8 +144,8 @@ class _FocusScreenState extends State<FocusScreen> {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
                       height: 1.3,
@@ -144,8 +157,8 @@ class _FocusScreenState extends State<FocusScreen> {
                     Text(
                       'Subtask: $subtask',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 13,
                       ),
                     ),
@@ -178,7 +191,9 @@ class _FocusScreenState extends State<FocusScreen> {
                               value: 1.0,
                               strokeWidth: 8,
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.cardBackground,
+                                Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerLow,
                               ),
                             ),
                           ),
@@ -191,8 +206,9 @@ class _FocusScreenState extends State<FocusScreen> {
                               value: _controller.progressFraction,
                               strokeWidth: 8,
                               strokeCap: StrokeCap.round,
-                              valueColor:
-                                  AlwaysStoppedAnimation<Color>(accentColor),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                accentColor,
+                              ),
                             ),
                           ),
 
@@ -203,7 +219,9 @@ class _FocusScreenState extends State<FocusScreen> {
                               Text(
                                 _controller.formattedElapsed,
                                 style: TextStyle(
-                                  color: AppColors.textPrimary,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                   fontSize: 44,
                                   fontWeight: FontWeight.w700,
                                   fontFamily: 'Courier',
@@ -213,8 +231,10 @@ class _FocusScreenState extends State<FocusScreen> {
                               const SizedBox(height: 6),
                               Text(
                                 'Planned: ${_controller.plannedMinutes} mins',
-                                style: const TextStyle(
-                                  color: AppColors.textMuted,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -223,17 +243,26 @@ class _FocusScreenState extends State<FocusScreen> {
                                 const SizedBox(height: 8),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 3),
+                                    horizontal: 10,
+                                    vertical: 3,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.dangerTint,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .errorContainer,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                        color: AppColors.dangerBorder),
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    ),
                                   ),
                                   child: Text(
                                     '+${((_controller.elapsedSeconds - _controller.plannedMinutes * 60) / 60).ceil()}m over',
-                                    style: const TextStyle(
-                                      color: AppColors.danger,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -258,18 +287,28 @@ class _FocusScreenState extends State<FocusScreen> {
                           onPressed: () => Navigator.pop(context),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 14),
-                            side:
-                                const BorderSide(color: AppColors.surfaceBorder),
+                            side: BorderSide(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          icon: const Icon(Icons.fullscreen_exit,
-                              size: 18, color: AppColors.textSecondary),
-                          label: const Text(
+                          icon: Icon(
+                            Icons.fullscreen_exit,
+                            size: 18,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                          label: Text(
                             'Minimize',
                             style: TextStyle(
-                              color: AppColors.textSecondary,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -288,7 +327,10 @@ class _FocusScreenState extends State<FocusScreen> {
                               backgroundColor: Colors.transparent,
                               builder: (_) => FocusStopBottomSheet(
                                 onStopped: () {
-                                  if (mounted && Navigator.canPop(context)) {
+                                  if (mounted &&
+                                      ModalRoute.of(context)?.isCurrent ==
+                                          true &&
+                                      Navigator.canPop(context)) {
                                     Navigator.pop(context);
                                   }
                                 },
@@ -296,7 +338,9 @@ class _FocusScreenState extends State<FocusScreen> {
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.danger,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .error,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
@@ -330,25 +374,34 @@ class _FocusScreenState extends State<FocusScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        title: Text(
           'Focus Session Tips',
-          style: TextStyle(color: AppColors.textPrimary, fontSize: 16),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontSize: 16,
+          ),
         ),
-        content: const Text(
+        content: Text(
           '• Sessions are tracked server-side in UTC to maintain learning accuracy (T_act).\n'
           '• If interrupted, stop the session with "Interrupted" to pause and resume anytime later.\n'
           '• Stopping with "Completed" will automatically mark your scheduled slot as Done.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.5),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 13,
+            height: 1.5,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Got it', style: TextStyle(color: AppColors.primary)),
+            child: Text(
+              'Got it',
+              style: TextStyle(color: Theme.of(context).colorScheme.primary),
+            ),
           ),
         ],
       ),
     );
   }
 }
-

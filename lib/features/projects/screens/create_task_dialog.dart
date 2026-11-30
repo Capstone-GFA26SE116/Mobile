@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+
 import '../../onboarding/data/onboarding_repository.dart';
 import '../../onboarding/models/onboarding_model.dart';
 import '../data/estimation_coach_repository.dart';
@@ -32,10 +32,13 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
 
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descController = TextEditingController();
-  final TextEditingController _minutesController = TextEditingController(text: '60');
+  final TextEditingController _minutesController = TextEditingController(
+    text: '60',
+  );
 
   String _taskType = 'Flexible'; // "Flexible" or "Fixed"
-  String _status = 'ToDo'; // "ToDo", "Scheduled", "InProgress", "Done", "Skipped"
+  String _status =
+      'ToDo'; // "ToDo", "Scheduled", "InProgress", "Done", "Skipped"
 
   List<MilestoneModel> _milestones = [];
   String? _selectedMilestoneId;
@@ -45,7 +48,9 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
   String? _selectedDomainId;
   bool _isLoadingDomains = true;
 
-  DateTime _deadline = DateTime.now().add(const Duration(days: 2)).copyWith(hour: 18, minute: 0);
+  DateTime _deadline = DateTime.now()
+      .add(const Duration(days: 2))
+      .copyWith(hour: 18, minute: 0);
   DateTime _fixedDate = DateTime.now();
   TimeOfDay _fixedStart = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _fixedEnd = const TimeOfDay(hour: 10, minute: 30);
@@ -60,7 +65,8 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
     super.initState();
     _minutesController.addListener(_onMinutesChanged);
     _loadHabits();
-    if (widget.initialMilestones != null && widget.initialMilestones!.isNotEmpty) {
+    if (widget.initialMilestones != null &&
+        widget.initialMilestones!.isNotEmpty) {
       _milestones = List.from(widget.initialMilestones!);
       _selectedMilestoneId = _milestones.first.id;
       _isLoadingMilestones = false;
@@ -123,7 +129,9 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
 
   // Inline milestone creation dialog when project lacks milestones
   Future<void> _showInlineCreateMilestoneDialog() async {
-    final newM = await showDialog<MilestoneModel>(
+    final newM = await showModalBottomSheet<MilestoneModel>(
+      useSafeArea: true,
+      isScrollControlled: true,
       context: context,
       builder: (_) => MilestoneFormDialog(
         projectId: widget.projectId,
@@ -140,7 +148,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Milestone "${newM.name}" created successfully!'),
-          backgroundColor: AppColors.primary,
+          backgroundColor: Theme.of(context).colorScheme.primary,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -215,9 +223,11 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
 
     if (_milestones.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('All tasks must belong to a Milestone. Please create one first.'),
-          backgroundColor: AppColors.warning,
+        SnackBar(
+          content: Text(
+            'All tasks must belong to a Milestone. Please create one first.',
+          ),
+          backgroundColor: Theme.of(context).colorScheme.tertiary,
         ),
       );
       return;
@@ -228,7 +238,9 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
     try {
       final Map<String, dynamic> data = {
         'title': _titleController.text.trim(),
-        'description': _descController.text.trim().isEmpty ? null : _descController.text.trim(),
+        'description': _descController.text.trim().isEmpty
+            ? null
+            : _descController.text.trim(),
         'taskType': _taskType,
         'status': _status,
         'milestoneId': _selectedMilestoneId ?? _milestones.first.id,
@@ -236,7 +248,8 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
       };
 
       if (_taskType == 'Flexible') {
-        data['estimatedMinutes'] = int.tryParse(_minutesController.text.trim()) ?? 60;
+        data['estimatedMinutes'] =
+            int.tryParse(_minutesController.text.trim()) ?? 60;
         data['deadline'] = _deadline.toUtc().toIso8601String();
         data['fixedStart'] = null;
         data['fixedEnd'] = null;
@@ -270,9 +283,9 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
       widget.onTaskCreated();
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Task created and auto-scheduled successfully!'),
-          backgroundColor: AppColors.primary,
+        SnackBar(
+          content: Text('Task created.'),
+          backgroundColor: Theme.of(context).colorScheme.primary,
         ),
       );
     } catch (e) {
@@ -280,7 +293,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString().replaceAll('Exception: ', '')),
-          backgroundColor: AppColors.danger,
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     } finally {
@@ -292,9 +305,8 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
   Widget build(BuildContext context) {
     final hasMilestones = _milestones.isNotEmpty;
 
-    return Dialog(
-      backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 500),
         child: SingleChildScrollView(
@@ -305,47 +317,49 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Add New Task',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Text(
+                        'Create task',
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: AppColors.textSecondary, size: 20),
-                      onPressed: () => Navigator.of(context).pop(),
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-
                 // BUSINESS RULE: Milestone required first
                 if (!hasMilestones)
                   Container(
                     margin: const EdgeInsets.only(bottom: 16),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.warningTint,
+                      color: Theme.of(context).colorScheme.tertiaryContainer,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.warning),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.tertiary,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
-                            Icon(Icons.flag, color: AppColors.warning, size: 18),
+                            Icon(
+                              Icons.flag,
+                              color: Theme.of(context).colorScheme.tertiary,
+                              size: 18,
+                            ),
                             SizedBox(width: 8),
                             Text(
                               'Milestone Required First',
                               style: TextStyle(
-                                color: AppColors.warning,
+                                color: Theme.of(context).colorScheme.tertiary,
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -353,18 +367,40 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'All tasks must belong to a project milestone or phase for cognitive decomposition.',
-                          style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.3),
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                            fontSize: 12,
+                            height: 1.3,
+                          ),
                         ),
                         const SizedBox(height: 10),
                         ElevatedButton.icon(
                           onPressed: _showInlineCreateMilestoneDialog,
-                          icon: const Icon(Icons.add, size: 16, color: AppColors.onPrimary),
-                          label: const Text('Add Milestone Now', style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.bold, fontSize: 12)),
+                          icon: Icon(
+                            Icons.add,
+                            size: 16,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
+                          label: Text(
+                            'Add Milestone Now',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
                             minimumSize: Size.zero,
                           ),
                         ),
@@ -397,29 +433,121 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                 // Task Title (Required)
                 TextFormField(
                   controller: _titleController,
-                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 14,
+                  ),
                   decoration: _buildInputDecoration('Task Title *'),
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter task title' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Please enter task title'
+                      : null,
                 ),
                 const SizedBox(height: 12),
 
-                // Task Description (Optional)
-                TextFormField(
-                  controller: _descController,
-                  maxLines: 2,
-                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
-                  decoration: _buildInputDecoration('Description (optional)'),
-                ),
-                const SizedBox(height: 12),
+                ExpansionTile(
+                  title: const Text('More options'),
+                  children: [
+                    // Domain & Status
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _isLoadingDomains
+                              ? const LinearProgressIndicator()
+                              : DropdownButtonFormField<String>(
+                                  isExpanded: true,
+                                  initialValue: _selectedDomainId,
+                                  dropdownColor: Theme.of(context)
+                                      .colorScheme
+                                      .surface,
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
+                                    fontSize: 13,
+                                  ),
+                                  decoration: _buildInputDecoration('Domain'),
+                                  items: _domains.map((d) {
+                                    return DropdownMenuItem(
+                                      value: d.id,
+                                      child: Text(
+                                        d.name,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    );
+                                  }).toList(),
+                                  onChanged: (v) =>
+                                      setState(() => _selectedDomainId = v),
+                                ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            initialValue: _status,
+                            dropdownColor: Theme.of(context)
+                                .colorScheme
+                                .surface,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontSize: 13,
+                            ),
+                            decoration: _buildInputDecoration('Status'),
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'ToDo',
+                                child: Text('To Do'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Scheduled',
+                                child: Text('Scheduled'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'InProgress',
+                                child: Text('In Progress'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Done',
+                                child: Text('Completed'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Skipped',
+                                child: Text('Skipped'),
+                              ),
+                            ],
+                            onChanged: (v) =>
+                                setState(() => _status = v ?? 'ToDo'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
 
+                    // Task Description (Optional)
+                    TextFormField(
+                      controller: _descController,
+                      maxLines: 2,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 13,
+                      ),
+                      decoration: _buildInputDecoration(
+                        'Description (optional)',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ),
                 // Milestone Picker (Required)
                 if (_isLoadingMilestones)
                   const LinearProgressIndicator()
                 else if (hasMilestones)
                   DropdownButtonFormField<String>(
                     initialValue: _selectedMilestoneId ?? _milestones.first.id,
-                    dropdownColor: AppColors.surface,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                    dropdownColor: Theme.of(context).colorScheme.surface,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 13,
+                    ),
                     decoration: _buildInputDecoration('Milestone *'),
                     items: _milestones.map((m) {
                       return DropdownMenuItem(
@@ -428,59 +556,28 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                       );
                     }).toList(),
                     onChanged: (v) => setState(() => _selectedMilestoneId = v),
-                    validator: (v) => v == null ? 'Please select a milestone' : null,
+                    validator: (v) =>
+                        v == null ? 'Please select a milestone' : null,
                   ),
 
                 const SizedBox(height: 12),
-
-                // Domain & Status
-                Row(
-                  children: [
-                    Expanded(
-                      child: _isLoadingDomains
-                          ? const LinearProgressIndicator()
-                          : DropdownButtonFormField<String>(
-                              initialValue: _selectedDomainId,
-                              dropdownColor: AppColors.surface,
-                              style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
-                              decoration: _buildInputDecoration('Domain'),
-                              items: _domains.map((d) {
-                                return DropdownMenuItem(value: d.id, child: Text(d.name, overflow: TextOverflow.ellipsis));
-                              }).toList(),
-                              onChanged: (v) => setState(() => _selectedDomainId = v),
-                            ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _status,
-                        dropdownColor: AppColors.surface,
-                        style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
-                        decoration: _buildInputDecoration('Status'),
-                        items: const [
-                          DropdownMenuItem(value: 'ToDo', child: Text('To Do')),
-                          DropdownMenuItem(value: 'Scheduled', child: Text('Scheduled')),
-                          DropdownMenuItem(value: 'InProgress', child: Text('In Progress')),
-                          DropdownMenuItem(value: 'Done', child: Text('Completed')),
-                          DropdownMenuItem(value: 'Skipped', child: Text('Skipped')),
-                        ],
-                        onChanged: (v) => setState(() => _status = v ?? 'ToDo'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
 
                 // Form according to task type: Flexible vs Fixed
                 if (_taskType == 'Flexible') ...[
                   TextFormField(
                     controller: _minutesController,
                     keyboardType: TextInputType.number,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
-                    decoration: _buildInputDecoration('Estimated Duration (minutes) *'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 14,
+                    ),
+                    decoration: _buildInputDecoration(
+                      'Estimated Duration (minutes) *',
+                    ),
                     validator: (v) {
                       final n = int.tryParse(v ?? '');
-                      if (n == null || n <= 0) return 'Duration must be greater than 0';
+                      if (n == null || n <= 0)
+                        return 'Duration must be greater than 0';
                       return null;
                     },
                   ),
@@ -494,20 +591,32 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
-                            Icon(Icons.event_available, color: AppColors.primary, size: 16),
+                            Icon(
+                              Icons.event_available,
+                              color: Theme.of(context).colorScheme.primary,
+                              size: 16,
+                            ),
                             SizedBox(width: 6),
                             Text(
                               'Deadline',
-                              style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
@@ -519,19 +628,40 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                                 onTap: _pickFlexibleDeadline,
                                 borderRadius: BorderRadius.circular(8),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.surface,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surface,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: AppColors.surfaceBorder),
+                                    border: Border.all(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
+                                    ),
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.calendar_today, size: 14, color: AppColors.primary),
+                                      Icon(
+                                        Icons.calendar_today,
+                                        size: 14,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
+                                      ),
                                       const SizedBox(width: 8),
                                       Text(
                                         '${_deadline.day.toString().padLeft(2, '0')}/${_deadline.month.toString().padLeft(2, '0')}/${_deadline.year}',
-                                        style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -543,19 +673,37 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                               onTap: _pickFlexibleTimeOnly,
                               borderRadius: BorderRadius.circular(8),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surface,
+                                  color: Theme.of(context).colorScheme.surface,
                                   borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.5)),
+                                  border: Border.all(
+                                    color: Theme.of(context).colorScheme.primary
+                                        .withValues(alpha: 0.5),
+                                  ),
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.access_time, size: 14, color: AppColors.primary),
+                                    Icon(
+                                      Icons.access_time,
+                                      size: 14,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
                                     const SizedBox(width: 6),
                                     Text(
                                       '${_deadline.hour.toString().padLeft(2, '0')}:${_deadline.minute.toString().padLeft(2, '0')}',
-                                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13),
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -571,20 +719,32 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
-                            Icon(Icons.schedule, color: AppColors.primary, size: 16),
+                            Icon(
+                              Icons.schedule,
+                              color: Theme.of(context).colorScheme.primary,
+                              size: 16,
+                            ),
                             SizedBox(width: 6),
                             Text(
                               'Fixed Work Slot *',
-                              style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
@@ -593,19 +753,36 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                           onTap: _pickFixedDate,
                           borderRadius: BorderRadius.circular(8),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
+                              color: Theme.of(context).colorScheme.surface,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.surfaceBorder),
+                              border: Border.all(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant,
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.calendar_today, size: 14, color: AppColors.primary),
+                                Icon(
+                                  Icons.calendar_today,
+                                  size: 14,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
                                 const SizedBox(width: 8),
                                 Text(
                                   'Date: ${_fixedDate.day.toString().padLeft(2, '0')}/${_fixedDate.month.toString().padLeft(2, '0')}/${_fixedDate.year}',
-                                  style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ],
                             ),
@@ -617,25 +794,53 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                             Expanded(
                               child: InkWell(
                                 onTap: () async {
-                                  final p = await showTimePicker(context: context, initialTime: _fixedStart);
-                                  if (p != null) setState(() => _fixedStart = p);
+                                  final p = await showTimePicker(
+                                    context: context,
+                                    initialTime: _fixedStart,
+                                  );
+                                  if (p != null)
+                                    setState(() => _fixedStart = p);
                                 },
                                 borderRadius: BorderRadius.circular(8),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.surface,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surface,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: AppColors.surfaceBorder),
+                                    border: Border.all(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
+                                    ),
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      const Text('Start', style: TextStyle(color: AppColors.textMuted, fontSize: 10)),
+                                      Text(
+                                        'Start',
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                          fontSize: 10,
+                                        ),
+                                      ),
                                       const SizedBox(height: 2),
                                       Text(
                                         '${_fixedStart.hour.toString().padLeft(2, '0')}:${_fixedStart.minute.toString().padLeft(2, '0')}',
-                                        style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -646,25 +851,52 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                             Expanded(
                               child: InkWell(
                                 onTap: () async {
-                                  final p = await showTimePicker(context: context, initialTime: _fixedEnd);
+                                  final p = await showTimePicker(
+                                    context: context,
+                                    initialTime: _fixedEnd,
+                                  );
                                   if (p != null) setState(() => _fixedEnd = p);
                                 },
                                 borderRadius: BorderRadius.circular(8),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.surface,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surface,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: AppColors.surfaceBorder),
+                                    border: Border.all(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
+                                    ),
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      const Text('End', style: TextStyle(color: AppColors.textMuted, fontSize: 10)),
+                                      Text(
+                                        'End',
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                          fontSize: 10,
+                                        ),
+                                      ),
                                       const SizedBox(height: 2),
                                       Text(
                                         '${_fixedEnd.hour.toString().padLeft(2, '0')}:${_fixedEnd.minute.toString().padLeft(2, '0')}',
-                                        style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -684,21 +916,31 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                 ElevatedButton(
                   onPressed: (_isLoading || !hasMilestones) ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.onPrimary,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     minimumSize: const Size(double.infinity, 48),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     elevation: 0,
                   ),
                   child: _isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
                         )
                       : Text(
-                          hasMilestones ? 'Create Task' : 'Please Create Milestone First',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                          hasMilestones
+                              ? 'Create Task'
+                              : 'Please Create Milestone First',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                 ),
               ],
@@ -709,7 +951,11 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
     );
   }
 
-  Widget _buildTypeButton({required String label, required String type, required String desc}) {
+  Widget _buildTypeButton({
+    required String label,
+    required String type,
+    required String desc,
+  }) {
     final isSelected = _taskType == type;
     return InkWell(
       onTap: () => setState(() => _taskType = type),
@@ -717,10 +963,14 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withValues(alpha: 0.15) : AppColors.background,
+          color: isSelected
+              ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.15)
+              : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.surfaceBorder,
+            color: isSelected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.outlineVariant,
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -730,16 +980,22 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
             Row(
               children: [
                 Icon(
-                  isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+                  isSelected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
                   size: 14,
-                  color: isSelected ? AppColors.primary : AppColors.textMuted,
+                  color: isSelected
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     label,
                     style: TextStyle(
-                      color: isSelected ? AppColors.primary : AppColors.textPrimary,
+                      color: isSelected
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
                     ),
@@ -748,7 +1004,13 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
               ],
             ),
             const SizedBox(height: 4),
-            Text(desc, style: const TextStyle(color: AppColors.textMuted, fontSize: 10)),
+            Text(
+              desc,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 10,
+              ),
+            ),
           ],
         ),
       ),
@@ -758,21 +1020,31 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
   InputDecoration _buildInputDecoration(String label) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+      labelStyle: TextStyle(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontSize: 13,
+      ),
       filled: true,
-      fillColor: AppColors.background,
+      fillColor: Theme.of(context).colorScheme.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.surfaceBorder),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.surfaceBorder),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 1.5,
+        ),
       ),
     );
   }

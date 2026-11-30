@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
 import '../models/focus_models.dart';
@@ -17,7 +18,7 @@ class FocusRepository {
   final ApiClient _apiClient;
 
   FocusRepository({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient();
+    : _apiClient = apiClient ?? ApiClient();
 
   /// Start a focus session. If user already has an active session (409 Conflict),
   /// throws [FocusConflictException] containing the active session.
@@ -30,7 +31,8 @@ class FocusRepository {
 
       if (response.data is Map<String, dynamic>) {
         return FocusStartResponse.fromJson(
-            response.data as Map<String, dynamic>);
+          response.data as Map<String, dynamic>,
+        );
       }
       throw Exception('Invalid server response format.');
     } on DioException catch (e) {
@@ -42,21 +44,26 @@ class FocusRepository {
           if (data['message'] != null) {
             msg = data['message'].toString();
           }
-          if (data['details'] is Map<String, dynamic>) {
+          if (data['details'] is Map<String, dynamic> &&
+              data['details']['taskId'] != null &&
+              data['details']['sessionId'] != null) {
             try {
               running = FocusCurrentResponse.fromJson(
-                  data['details'] as Map<String, dynamic>);
+                data['details'] as Map<String, dynamic>,
+              );
             } catch (_) {}
           }
         }
         throw FocusConflictException(msg, running);
       }
-      throw Exception(ApiClient.extractErrorMessage(
-          e, 'Failed to start focus session.'));
+      throw Exception(
+        ApiClient.extractErrorMessage(e, 'Failed to start focus session.'),
+      );
     } catch (e) {
       if (e is FocusConflictException) rethrow;
-      throw Exception(ApiClient.extractErrorMessage(
-          e, 'Failed to start focus session.'));
+      throw Exception(
+        ApiClient.extractErrorMessage(e, 'Failed to start focus session.'),
+      );
     }
   }
 
@@ -77,20 +84,41 @@ class FocusRepository {
 
       if (response.data is Map<String, dynamic>) {
         return FocusCurrentResponse.fromJson(
-            response.data as Map<String, dynamic>);
+          response.data as Map<String, dynamic>,
+        );
       }
       return null;
     } on DioException catch (e) {
       if (e.response?.statusCode == 204) return null;
-      throw Exception(ApiClient.extractErrorMessage(
-          e, 'Failed to fetch current focus session.'));
+      throw Exception(
+        ApiClient.extractErrorMessage(
+          e,
+          'Failed to fetch current focus session.',
+        ),
+      );
     } catch (e) {
       return null;
     }
   }
 
+  Future<String?> subtaskTitle(String taskId, String subTaskId) async {
+    final response = await _apiClient.dio.get(
+      ApiEndpoints.taskSubtasks(taskId),
+    );
+    final items = (response.data as List).whereType<Map>();
+    return items.where((t) => t['id'] == subTaskId).firstOrNull?['title']
+        as String?;
+  }
+
+  Future<List<Map<String, dynamic>>> getTaskSessions(String taskId) async {
+    final response = await _apiClient.dio.get(
+      ApiEndpoints.focusTaskSessions(taskId),
+    );
+    return (response.data as List).cast<Map<String, dynamic>>();
+  }
+
   /// Stop a focus session with reason (Completed, Interrupted, Blocked, Other).
-  Future<FocusStopResponse> stopSession(
+  Future<FocusStopResponse?> stopSession(
     String sessionId,
     FocusStopRequest request,
   ) async {
@@ -102,20 +130,24 @@ class FocusRepository {
 
       if (response.data is Map<String, dynamic>) {
         return FocusStopResponse.fromJson(
-            response.data as Map<String, dynamic>);
+          response.data as Map<String, dynamic>,
+        );
       }
       throw Exception('Invalid server response format.');
     } catch (e) {
-      throw Exception(ApiClient.extractErrorMessage(
-          e, 'Failed to stop focus session.'));
+      if (e is DioException && e.response?.statusCode == 409) return null;
+      throw Exception(
+        ApiClient.extractErrorMessage(e, 'Failed to stop focus session.'),
+      );
     }
   }
 
   /// Fetch sessions auto-timed-out that need user confirmation.
   Future<List<FocusPendingConfirmationItem>> getPendingConfirmations() async {
     try {
-      final response =
-          await _apiClient.dio.get(ApiEndpoints.focusPendingConfirmation);
+      final response = await _apiClient.dio.get(
+        ApiEndpoints.focusPendingConfirmation,
+      );
       if (response.data is List) {
         return (response.data as List)
             .whereType<Map<String, dynamic>>()
@@ -143,9 +175,9 @@ class FocusRepository {
         },
       );
     } catch (e) {
-      throw Exception(ApiClient.extractErrorMessage(
-          e, 'Failed to confirm focus session.'));
+      throw Exception(
+        ApiClient.extractErrorMessage(e, 'Failed to confirm focus session.'),
+      );
     }
   }
-
 }

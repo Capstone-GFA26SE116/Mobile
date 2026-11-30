@@ -7,7 +7,15 @@ import '../../../core/network/token_refresher.dart';
 import '../../../core/services/storage_service.dart';
 import '../../dashboard/models/dashboard_models.dart';
 import '../../projects/models/project_models.dart';
+import '../../projects/data/project_repository.dart';
 import '../models/schedule_models.dart';
+
+typedef ScheduleRange = ({
+  List<CalendarSlotModel> slots,
+  Map<String, TaskModel> tasks,
+  Map<String, ProjectModel> projects,
+  Map<String, String> milestones,
+});
 
 class ScheduleRepository {
   final ApiClient _apiClient;
@@ -49,131 +57,111 @@ class ScheduleRepository {
     _aiDio.interceptors.add(RefreshOnUnauthorized(_aiDio));
   }
 
-  Future<List<CalendarSlotModel>> getCalendarRange(
-    DateTime from,
-    DateTime to,
-  ) async {
-    final List<CalendarSlotModel> combinedSlots = [];
-    final Set<String> existingSlotTaskIds = {};
+  Future<Map<String, dynamic>?> workTime(CalendarSlotModel slot) async {
+    final path = slot.groupTaskId != null
+        ? '/api/group-tasks/${slot.groupTaskId}/time'
+        : ApiEndpoints.focusTimeSummary(slot.id);
+    return (await _apiClient.dio.get<Map<String, dynamic>>(path)).data;
+  }
 
-    // 1. Fetch scheduled slots and Google events from GET /api/calendar
-    try {
-      final response = await _apiClient.dio.get(
-        ApiEndpoints.calendar,
-        queryParameters: {
-          'from': from.toUtc().toIso8601String(),
-          'to': to.toUtc().toIso8601String(),
-          'includeCancelled': false,
-        },
-      );
-
-      if (response.statusCode == 200 && response.data != null) {
-        final data = response.data as Map<String, dynamic>;
-        final items = data['items'] as List<dynamic>? ?? [];
-        for (final item in items) {
-          final slot = CalendarSlotModel.fromJson(item as Map<String, dynamic>);
-          combinedSlots.add(slot);
-          if (slot.taskId != null && slot.taskId!.isNotEmpty) {
-            existingSlotTaskIds.add(slot.taskId!);
-          }
-        }
-      }
-    } catch (_) {
-      // Continue to project fallback
-    }
-
-    // 2. Enrich with Project Tasks (Deadlines and Fixed tasks within the window)
-    try {
-      final projectRes = await _apiClient.dio.get(ApiEndpoints.projects);
-      if (projectRes.statusCode == 200 && projectRes.data != null) {
-        final projects = (projectRes.data as List<dynamic>)
-            .map((e) => ProjectModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-
-        for (final p in projects) {
-          try {
-            final taskRes = await _apiClient.dio.get(
-              ApiEndpoints.projectTasks(p.id),
+  Future<ScheduleRange> getCalendarRange(DateTime from, DateTime to) async {
+    final taskMap = <String, TaskModel>{};
+    final projectMap = <String, ProjectModel>{};
+    final response = await _apiClient.dio.get<Map<String, dynamic>>(
+      ApiEndpoints.calendar,
+      queryParameters: {
+        'from': from.toUtc().toIso8601String(),
+        'to': to.toUtc().toIso8601String(),
+        'includeCancelled': false,
+      },
+    );
+    final items = response.data?['items'] as List;
+    final slots = items
+        .cast<Map<String, dynamic>>()
+        .where(
+          (item) =>
+              item['source']?.toString().toLowerCase() == 'slot' &&
+              [
+                item['taskId'],
+                item['groupTaskId'],
+              ].any((id) => id is String && id.isNotEmpty) &&
+              !const {
+                'proposed',
+                'postponed',
+                'cancelled',
+                'canceled',
+              }.contains(item['status']?.toString().toLowerCase()),
+        )
+        .map((data) {
+          if (DateTime.tryParse(data['start'] as String? ?? '') == null ||
+              DateTime.tryParse(data['end'] as String? ?? '') == null) {
+            throw const FormatException(
+              'Calendar item has no valid time range.',
             );
-            if (taskRes.statusCode == 200 && taskRes.data != null) {
-              final tasks = (taskRes.data as List<dynamic>)
-                  .map((e) => TaskModel.fromJson(e as Map<String, dynamic>))
-                  .toList();
-
-              for (final t in tasks) {
-                // Populate task title cache for proposal lookup
-                _taskTitleCache[t.id] = t.title;
-
-                // A. Tasks with Fixed Start & End inside current view window
-                if (t.fixedStart != null && t.fixedEnd != null) {
-                  final s = t.fixedStart!;
-                  final e = t.fixedEnd!;
-                  if (e.isAfter(from) && s.isBefore(to)) {
-                    final exists = combinedSlots.any((slot) => slot.id == t.id || (slot.taskId == t.id && !slot.isAllDay));
-                    if (!exists) {
-                      combinedSlots.add(
-                        CalendarSlotModel(
-                          id: 'task_${t.id}',
-                          source: 'Task',
-                          title: t.title,
-                          start: s,
-                          end: e,
-                          isAllDay: false,
-                          status: t.status,
-                          taskId: t.id,
-                          projectId: p.id,
-                          projectName: p.name,
-                          taskType: t.taskType,
-                        ),
-                      );
-                    }
-                  }
-                }
-
-                // B. Tasks with Deadlines inside current view window
-                if (t.deadline != null) {
-                  final dl = t.deadline!;
-                  if (dl.isAfter(from.subtract(const Duration(days: 1))) &&
-                      dl.isBefore(to.add(const Duration(days: 1)))) {
-                    final deadlineId = 'deadline_${t.id}';
-                    final alreadyHasDeadline = combinedSlots.any((slot) => slot.id == deadlineId);
-                    if (!alreadyHasDeadline) {
-                      combinedSlots.add(
-                        CalendarSlotModel(
-                          id: deadlineId,
-                          source: 'Deadline',
-                          title: t.title,
-                          start: DateTime(dl.year, dl.month, dl.day, 9, 0),
-                          end: DateTime(dl.year, dl.month, dl.day, 10, 0),
-                          isAllDay: true,
-                          status: t.status,
-                          taskId: t.id,
-                          projectId: p.id,
-                          projectName: p.name,
-                          taskType: t.taskType,
-                        ),
-                      );
-                    }
-                  }
-                }
-              }
+          }
+          return CalendarSlotModel.fromJson(data);
+        })
+        .toList();
+    final projectRepo = ProjectRepository(apiClient: _apiClient);
+    final projectIds = slots
+        .map((s) => s.projectId)
+        .whereType<String>()
+        .toSet()
+        .toList();
+    for (var offset = 0; offset < projectIds.length; offset += 4) {
+      await Future.wait(
+        projectIds.skip(offset).take(4).map((id) async {
+          try {
+            projectMap[id] = await projectRepo.getProject(id);
+          } on Exception {
+            /* Details can retry on tap. */
+          }
+          try {
+            for (final task in await projectRepo.getProjectTasks(id)) {
+              taskMap[task.id] = task;
             }
-          } catch (_) {}
-        }
-      }
-    } catch (_) {}
-
-    // Sort all events by start time, with all-day / deadlines first on the same day
-    combinedSlots.sort((a, b) {
-      final compDay = DateTime(a.start.year, a.start.month, a.start.day)
-          .compareTo(DateTime(b.start.year, b.start.month, b.start.day));
+          } on Exception {
+            // The detail sheet can load the selected task on demand.
+          }
+        }),
+      );
+    }
+    // Put all-day calendar events first on their day.
+    slots.sort((a, b) {
+      final compDay = DateTime(
+        a.start.year,
+        a.start.month,
+        a.start.day,
+      ).compareTo(DateTime(b.start.year, b.start.month, b.start.day));
       if (compDay != 0) return compDay;
       if (a.isAllDay && !b.isAllDay) return -1;
       if (!a.isAllDay && b.isAllDay) return 1;
       return a.start.compareTo(b.start);
     });
 
-    return combinedSlots;
+    final milestones = <String, String>{};
+    final milestoneProjects = {
+      for (final slot in slots)
+        if (taskMap[slot.taskId]?.milestoneId != null)
+          taskMap[slot.taskId]!.projectId,
+    };
+    await Future.wait(
+      milestoneProjects.map((id) async {
+        try {
+          for (final m in await projectRepo.getMilestones(id)) {
+            milestones[m.id] = m.name;
+          }
+        } catch (_) {
+          // The detail sheet can retry this project's milestones when opened.
+        }
+      }),
+    );
+    return (
+      slots: slots,
+      projects: projectMap,
+      tasks: taskMap,
+      milestones: milestones,
+    );
   }
 
   Future<AiProposalResponse> proposeSchedule({
@@ -296,11 +284,22 @@ class ScheduleRepository {
       final response = await _apiClient.dio.post(
         ApiEndpoints.googleCalendarSync,
       );
-      if (response.statusCode == 200 && response.data != null) {
-        final syncedCount = response.data['syncedEventsCount'] ?? 0;
-        return 'Successfully synced $syncedCount events from Google Calendar';
+      final data = response.data;
+      if (response.statusCode != 200 ||
+          data is! Map ||
+          data['added'] is! int ||
+          data['updated'] is! int ||
+          data['cancelled'] is! int) {
+        throw const FormatException(
+          'Unexpected Google Calendar sync response.',
+        );
       }
-      return 'Google Calendar synced successfully';
+      if (data['added'] == 0 &&
+          data['updated'] == 0 &&
+          data['cancelled'] == 0) {
+        return 'Google Calendar is up to date.';
+      }
+      return 'Google Calendar: ${data['added']} added, ${data['updated']} updated, ${data['cancelled']} cancelled.';
     } on DioException catch (e) {
       final msg = ApiClient.extractErrorMessage(
         e,

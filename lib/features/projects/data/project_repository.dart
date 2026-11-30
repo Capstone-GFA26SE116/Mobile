@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
 import '../models/project_models.dart';
@@ -7,7 +8,7 @@ class ProjectRepository {
   final ApiClient _apiClient;
 
   ProjectRepository({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient();
+    : _apiClient = apiClient ?? ApiClient();
 
   // ================= PROJECTS =================
   Future<List<ProjectModel>> getProjects({bool includeArchived = false}) async {
@@ -46,7 +47,9 @@ class ProjectRepository {
 
   Future<ProjectModel> getProject(String projectId) async {
     try {
-      final response = await _apiClient.dio.get(ApiEndpoints.projectDetail(projectId));
+      final response = await _apiClient.dio.get(
+        ApiEndpoints.projectDetail(projectId),
+      );
       if (response.statusCode == 200 && response.data != null) {
         return ProjectModel.fromJson(response.data as Map<String, dynamic>);
       }
@@ -57,13 +60,18 @@ class ProjectRepository {
     }
   }
 
-  Future<ProjectModel> updateProject(String projectId, UpdateProjectRequest request) async {
+  Future<ProjectModel> updateProject(
+    String projectId,
+    UpdateProjectRequest request,
+  ) async {
     try {
       final response = await _apiClient.dio.put(
         ApiEndpoints.projectDetail(projectId),
         data: request.toJson(),
       );
-      if (response.statusCode == 200 && response.data != null && response.data is Map) {
+      if (response.statusCode == 200 &&
+          response.data != null &&
+          response.data is Map) {
         return ProjectModel.fromJson(response.data as Map<String, dynamic>);
       } else if (response.statusCode == 200 || response.statusCode == 204) {
         // In case API returns 204 No Content, fetch fresh project
@@ -97,8 +105,9 @@ class ProjectRepository {
   // ================= TASKS =================
   Future<List<TaskModel>> getProjectTasks(String projectId) async {
     try {
-      final response =
-          await _apiClient.dio.get(ApiEndpoints.projectTasks(projectId));
+      final response = await _apiClient.dio.get(
+        ApiEndpoints.projectTasks(projectId),
+      );
       if (response.statusCode == 200 && response.data != null) {
         final list = response.data as List<dynamic>;
         return list
@@ -111,7 +120,10 @@ class ProjectRepository {
     }
   }
 
-  Future<TaskModel> createTask(String projectId, Map<String, dynamic> data) async {
+  Future<TaskModel> createTask(
+    String projectId,
+    Map<String, dynamic> data,
+  ) async {
     try {
       final response = await _apiClient.dio.post(
         ApiEndpoints.projectTasks(projectId),
@@ -127,13 +139,28 @@ class ProjectRepository {
     }
   }
 
-  Future<void> updateTaskStatus(TaskModel task, String newStatus, String domainId) async {
+  Future<double> progressPercent(String id) async {
+    final r = await _apiClient.dio.get(ApiEndpoints.projectProgress(id));
+    return (r.data['progressPercent'] as num).toDouble().clamp(0, 100);
+  }
+
+  Future<TaskModel> getTask(String taskId) async {
+    final response = await _apiClient.dio.get(ApiEndpoints.taskDetail(taskId));
+    return TaskModel.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<void> updateTaskStatus(
+    TaskModel task,
+    String newStatus,
+    String domainId,
+  ) async {
     try {
       final data = {
         'title': task.title,
         'description': task.description,
         'taskType': task.taskType,
         'status': newStatus,
+        'milestoneId': task.milestoneId,
         'domainId': domainId.isNotEmpty ? domainId : null,
         'estimatedMinutes': task.estimatedMinutes,
         'deadline': task.deadline?.toUtc().toIso8601String(),
@@ -141,10 +168,7 @@ class ProjectRepository {
         'fixedEnd': task.fixedEnd?.toUtc().toIso8601String(),
       };
 
-      await _apiClient.dio.put(
-        ApiEndpoints.taskDetail(task.id),
-        data: data,
-      );
+      await _apiClient.dio.put(ApiEndpoints.taskDetail(task.id), data: data);
     } on DioException catch (e) {
       final msg = ApiClient.extractErrorMessage(e);
       throw Exception('Failed to update task: $msg');
@@ -161,9 +185,14 @@ class ProjectRepository {
   }
 
   // ================= SUBTASKS =================
-  Future<List<SubTaskModel>> getSubTasks(String taskId) async {
+  Future<List<SubTaskModel>> getSubTasks(
+    String taskId, {
+    bool strict = false,
+  }) async {
     try {
-      final response = await _apiClient.dio.get(ApiEndpoints.taskSubtasks(taskId));
+      final response = await _apiClient.dio.get(
+        ApiEndpoints.taskSubtasks(taskId),
+      );
       if (response.statusCode == 200 && response.data != null) {
         final list = response.data as List<dynamic>;
         return list
@@ -172,6 +201,7 @@ class ProjectRepository {
       }
       return [];
     } catch (_) {
+      if (strict) rethrow;
       return [];
     }
   }
@@ -202,7 +232,10 @@ class ProjectRepository {
     }
   }
 
-  Future<void> updateSubTask(String subTaskId, Map<String, dynamic> data) async {
+  Future<void> updateSubTask(
+    String subTaskId,
+    Map<String, dynamic> data,
+  ) async {
     try {
       await _apiClient.dio.put(
         ApiEndpoints.subtaskDetail(subTaskId),
@@ -226,8 +259,9 @@ class ProjectRepository {
   // ================= MILESTONES =================
   Future<List<MilestoneModel>> getMilestones(String projectId) async {
     try {
-      final response =
-          await _apiClient.dio.get(ApiEndpoints.projectMilestones(projectId));
+      final response = await _apiClient.dio.get(
+        ApiEndpoints.projectMilestones(projectId),
+      );
       if (response.statusCode == 200 && response.data != null) {
         final list = response.data as List<dynamic>;
         return list
@@ -268,7 +302,9 @@ class ProjectRepository {
         ApiEndpoints.milestoneDetail(milestoneId),
         data: request.toJson(),
       );
-      if (response.statusCode == 200 && response.data != null && response.data is Map) {
+      if (response.statusCode == 200 &&
+          response.data != null &&
+          response.data is Map) {
         return MilestoneModel.fromJson(response.data as Map<String, dynamic>);
       } else if (response.statusCode == 200 || response.statusCode == 204) {
         return MilestoneModel(
@@ -313,7 +349,12 @@ class ProjectRepository {
     }
   }
 
-  Future<ClientModel> createClient(String name, String? email, String? phone, [String? notes]) async {
+  Future<ClientModel> createClient(
+    String name,
+    String? email,
+    String? phone, [
+    String? notes,
+  ]) async {
     try {
       final response = await _apiClient.dio.post(
         ApiEndpoints.clients,
@@ -351,7 +392,9 @@ class ProjectRepository {
           'notes': notes,
         },
       );
-      if (response.statusCode == 200 && response.data != null && response.data is Map) {
+      if (response.statusCode == 200 &&
+          response.data != null &&
+          response.data is Map) {
         return ClientModel.fromJson(response.data as Map<String, dynamic>);
       } else if (response.statusCode == 200 || response.statusCode == 204) {
         return ClientModel(

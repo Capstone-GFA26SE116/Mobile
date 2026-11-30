@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../copilot/data/copilot_repository.dart';
 import '../../copilot/models/copilot_models.dart';
 import '../../copilot/screens/copilot_screen.dart';
@@ -54,7 +53,10 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
     });
 
     try {
-      final response = await _repository.sendTaskMessage(widget.task.id, prompt);
+      final response = await _repository.sendTaskMessage(
+        widget.task.id,
+        prompt,
+      );
       if (!mounted) return;
 
       if (response.isDraft && response.draft != null) {
@@ -67,14 +69,17 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
         setState(() {
           _draft = null;
           _subtasks = [];
-          _errorMessage = response.text.isEmpty ? 'No subtasks suggested. Try another prompt.' : response.text;
+          _errorMessage = response.text.isEmpty
+              ? 'No subtasks suggested. Try another prompt.'
+              : response.text;
           _isLoading = false;
         });
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Failed to decompose task. Please check network or try again.';
+        _errorMessage =
+            'Failed to decompose task. Please check network or try again.';
         _isLoading = false;
       });
     }
@@ -96,14 +101,20 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle, color: AppColors.onPrimary, size: 18),
+              Icon(
+                Icons.check_circle,
+                color: Theme.of(context).colorScheme.onPrimary,
+                size: 18,
+              ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('Synced ${_subtasks.length} subtasks to "${widget.task.title}"!'),
+                child: Text(
+                  'Synced ${_subtasks.length} subtasks to "${widget.task.title}"!',
+                ),
               ),
             ],
           ),
-          backgroundColor: AppColors.primary,
+          backgroundColor: Theme.of(context).colorScheme.primary,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -115,7 +126,7 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to apply subtasks: $e'),
-          backgroundColor: AppColors.danger,
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     }
@@ -134,32 +145,55 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Add Subtask to Draft', style: TextStyle(color: AppColors.textPrimary)),
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        title: Text(
+          'Add Subtask to Draft',
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: titleController,
               autofocus: true,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+              decoration: InputDecoration(
                 labelText: 'Subtask Title',
-                labelStyle: TextStyle(color: AppColors.textMuted),
-                enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.surfaceBorder)),
-                focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.primary)),
+                labelStyle: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+                focusedBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: minsController,
               keyboardType: TextInputType.number,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+              decoration: InputDecoration(
                 labelText: 'Estimated Minutes',
-                labelStyle: TextStyle(color: AppColors.textMuted),
-                enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.surfaceBorder)),
-                focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.primary)),
+                labelStyle: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+                focusedBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
               ),
             ),
           ],
@@ -167,7 +201,12 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
           ElevatedButton(
             onPressed: () {
@@ -188,8 +227,8 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.onPrimary,
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
             ),
             child: const Text('Add'),
           ),
@@ -200,17 +239,23 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final totalMinutes = _subtasks.fold<int>(0, (sum, item) => sum + item.minutes);
+    final totalMinutes = _subtasks.fold<int>(
+      0,
+      (sum, item) => sum + item.minutes,
+    );
 
     return Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.88,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.cardBackground,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         border: Border(
-          top: BorderSide(color: AppColors.surfaceBorder, width: 1),
+          top: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+            width: 1,
+          ),
         ),
       ),
       child: Column(
@@ -226,7 +271,7 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceBorder,
+                      color: Theme.of(context).colorScheme.outlineVariant,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -237,23 +282,33 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.15),
+                        color: Theme.of(context).colorScheme.primary
+                            .withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.primary
+                              .withValues(alpha: 0.3),
+                        ),
                       ),
-                      child: const Icon(Icons.auto_awesome, color: AppColors.primary, size: 20),
+                      child: Icon(
+                        Icons.auto_awesome,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Row(
+                          Row(
                             children: [
                               Text(
                                 'AI Task Decomposer',
                                 style: TextStyle(
-                                  color: AppColors.textPrimary,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -262,7 +317,7 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                               Text(
                                 'Neural v2.4',
                                 style: TextStyle(
-                                  color: AppColors.primary,
+                                  color: Theme.of(context).colorScheme.primary,
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -272,13 +327,23 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                           const SizedBox(height: 2),
                           Text(
                             'Calibrated decomposition into focused subtasks (≤ 60m)',
-                            style: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.9), fontSize: 11),
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant
+                                  .withValues(alpha: 0.9),
+                              fontSize: 11,
+                            ),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: AppColors.textMuted, size: 20),
+                      icon: Icon(
+                        Icons.close,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        size: 20,
+                      ),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],
@@ -287,7 +352,10 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
             ),
           ),
 
-          const Divider(color: AppColors.surfaceBorder, height: 1),
+          Divider(
+            color: Theme.of(context).colorScheme.outlineVariant,
+            height: 1,
+          ),
 
           // 2. Body
           Flexible(
@@ -300,13 +368,19 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.task_alt, color: AppColors.primary, size: 18),
+                        Icon(
+                          Icons.task_alt,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 18,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -314,8 +388,10 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                             children: [
                               Text(
                                 widget.task.title,
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -323,7 +399,12 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                               const SizedBox(height: 2),
                               Text(
                                 'Project: ${widget.projectName}  •  ${widget.task.estimatedMinutes ?? widget.task.aiEstimatedMinutes ?? 60}m estimate',
-                                style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 11,
+                                ),
                               ),
                             ],
                           ),
@@ -335,16 +416,27 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                   const SizedBox(height: 14),
 
                   // Prompt Pills
-                  const Text(
+                  Text(
                     'STRATEGY & PROMPT',
                     style: TextStyle(
-                      color: AppColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 1.0,
                     ),
                   ),
                   const SizedBox(height: 6),
+                  TextField(
+                    enabled: !_isLoading && !_isApplying,
+                    textInputAction: TextInputAction.send,
+                    decoration: const InputDecoration(
+                      labelText: 'Ask about this task',
+                    ),
+                    onSubmitted: (value) {
+                      if (value.trim().isNotEmpty)
+                        _triggerDecompose(value.trim());
+                    },
+                  ),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -361,16 +453,30 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                                     if (selected) _triggerDecompose(p);
                                   },
                             labelStyle: TextStyle(
-                              color: isSelected ? AppColors.onPrimary : AppColors.textSecondary,
+                              color: isSelected
+                                  ? Theme.of(context).colorScheme.onPrimary
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                               fontSize: 11,
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
                             ),
-                            selectedColor: AppColors.primary,
-                            backgroundColor: AppColors.cardBackground,
+                            selectedColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerLow,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                               side: BorderSide(
-                                color: isSelected ? AppColors.primary : AppColors.surfaceBorder,
+                                color: isSelected
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
                               ),
                             ),
                           ),
@@ -384,31 +490,39 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                   // Content: Loading or Error or Subtasks
                   if (_isLoading)
                     Container(
-                      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 40,
+                        horizontal: 20,
+                      ),
                       alignment: Alignment.center,
                       child: Column(
                         children: [
-                          const SizedBox(
+                          SizedBox(
                             width: 32,
                             height: 32,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.5,
-                              color: AppColors.primary,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
+                          Text(
                             'Metanoia Neural Engine analyzing task context...',
                             style: TextStyle(
-                              color: AppColors.textPrimary,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'Calibrating subtasks with historical Kbias velocity',
-                            style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontSize: 11,
+                            ),
                           ),
                         ],
                       ),
@@ -417,19 +531,33 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: AppColors.danger.withValues(alpha: 0.1),
+                        color: Theme.of(context).colorScheme.error
+                            .withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.error
+                              .withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Column(
                         children: [
-                          Text(_errorMessage!, style: const TextStyle(color: AppColors.danger, fontSize: 12)),
+                          Text(
+                            _errorMessage!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                              fontSize: 12,
+                            ),
+                          ),
                           const SizedBox(height: 8),
                           ElevatedButton.icon(
                             onPressed: () => _triggerDecompose(_selectedPrompt),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.surface,
-                              foregroundColor: AppColors.textPrimary,
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .surface,
+                              foregroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface,
                             ),
                             icon: const Icon(Icons.refresh, size: 14),
                             label: const Text('Retry Decomposition'),
@@ -440,11 +568,18 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                   else ...[
                     // Metric Summary strip
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
-                        color: AppColors.cardBackground,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerLow,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.surfaceBorder),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -452,31 +587,97 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('SUBTASKS', style: TextStyle(color: AppColors.textMuted, fontSize: 9, fontWeight: FontWeight.bold)),
+                              Text(
+                                'SUBTASKS',
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                               const SizedBox(height: 2),
-                              Text('${_subtasks.length} blocks', style: const TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.bold)),
+                              Text(
+                                '${_subtasks.length} blocks',
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ],
                           ),
-                          Container(width: 1, height: 24, color: AppColors.surfaceBorder),
+                          Container(
+                            width: 1,
+                            height: 24,
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('TOTAL CALIBRATED', style: TextStyle(color: AppColors.textMuted, fontSize: 9, fontWeight: FontWeight.bold)),
+                              Text(
+                                'TOTAL CALIBRATED',
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                               const SizedBox(height: 2),
-                              Text('${totalMinutes}m', style: const TextStyle(color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.bold)),
+                              Text(
+                                '${totalMinutes}m',
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ],
                           ),
-                          Container(width: 1, height: 24, color: AppColors.surfaceBorder),
+                          Container(
+                            width: 1,
+                            height: 24,
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('K_BIAS CALIBRATION', style: TextStyle(color: AppColors.textMuted, fontSize: 9, fontWeight: FontWeight.bold)),
+                              Text(
+                                'K_BIAS CALIBRATION',
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                               const SizedBox(height: 2),
                               Row(
-                                children: const [
-                                  Icon(Icons.trending_up, size: 13, color: AppColors.primary),
+                                children: [
+                                  Icon(
+                                    Icons.trending_up,
+                                    size: 13,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                  ),
                                   SizedBox(width: 3),
-                                  Text('1.34x', style: TextStyle(color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.bold)),
+                                  Text(
+                                    '1.34x',
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ],
@@ -488,20 +689,34 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                     if (_draft?.warning != null) ...[
                       const SizedBox(height: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
-                          color: AppColors.warning.withValues(alpha: 0.12),
+                          color: Theme.of(context).colorScheme.tertiary
+                              .withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.tertiary
+                                .withValues(alpha: 0.3),
+                          ),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.info_outline, size: 14, color: AppColors.warning),
+                            Icon(
+                              Icons.info_outline,
+                              size: 14,
+                              color: Theme.of(context).colorScheme.tertiary,
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 _draft!.warning!,
-                                style: const TextStyle(color: AppColors.warning, fontSize: 11),
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.tertiary,
+                                  fontSize: 11,
+                                ),
                               ),
                             ),
                           ],
@@ -515,10 +730,12 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'PROPOSED SUBTASKS',
                           style: TextStyle(
-                            color: AppColors.textSecondary,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.8,
@@ -526,19 +743,40 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                         ),
                         TextButton.icon(
                           onPressed: _showAddCustomSubtaskDialog,
-                          icon: const Icon(Icons.add, size: 13, color: AppColors.primary),
-                          label: const Text('+ Custom block', style: TextStyle(color: AppColors.primary, fontSize: 11)),
-                          style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+                          icon: Icon(
+                            Icons.add,
+                            size: 13,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          label: Text(
+                            '+ Custom block',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontSize: 11,
+                            ),
+                          ),
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            visualDensity: VisualDensity.compact,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
 
                     if (_subtasks.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.all(16),
                         child: Center(
-                          child: Text('No subtasks in draft. Tap a prompt or add one above.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                          child: Text(
+                            'No subtasks in draft. Tap a prompt or add one above.',
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontSize: 12,
+                            ),
+                          ),
                         ),
                       )
                     else
@@ -550,11 +788,18 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                         itemBuilder: (ctx, i) {
                           final st = _subtasks[i];
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
+                              color: Theme.of(context).colorScheme.surface,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.surfaceBorder),
+                              border: Border.all(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant,
+                              ),
                             ),
                             child: Row(
                               children: [
@@ -563,15 +808,23 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                                   width: 22,
                                   height: 22,
                                   decoration: BoxDecoration(
-                                    color: AppColors.primary.withValues(alpha: 0.15),
+                                    color: Theme.of(context).colorScheme.primary
+                                        .withValues(alpha: 0.15),
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                                    border: Border.all(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary
+                                          .withValues(alpha: 0.3),
+                                    ),
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(
                                     '${i + 1}',
-                                    style: const TextStyle(
-                                      color: AppColors.primary,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -582,21 +835,30 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                                 // Title and rationale
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         st.title,
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
                                           fontSize: 12,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
-                                      if (st.reason != null && st.reason!.isNotEmpty) ...[
+                                      if (st.reason != null &&
+                                          st.reason!.isNotEmpty) ...[
                                         const SizedBox(height: 2),
                                         Text(
                                           st.reason!,
-                                          style: const TextStyle(color: AppColors.textMuted, fontSize: 10),
+                                          style: TextStyle(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                            fontSize: 10,
+                                          ),
                                         ),
                                       ],
                                     ],
@@ -607,16 +869,27 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
 
                                 // Duration pill
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.cardBackground,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerLow,
                                     borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(color: AppColors.surfaceBorder),
+                                    border: Border.all(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
+                                    ),
                                   ),
                                   child: Text(
                                     '${st.minutes}m',
-                                    style: const TextStyle(
-                                      color: AppColors.primary,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -627,9 +900,18 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
 
                                 // Delete button
                                 IconButton(
-                                  icon: const Icon(Icons.close, size: 14, color: AppColors.textMuted),
+                                  icon: Icon(
+                                    Icons.close,
+                                    size: 14,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
                                   padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 24,
+                                    minHeight: 24,
+                                  ),
                                   onPressed: () => _removeSubtask(i),
                                 ),
                               ],
@@ -646,9 +928,13 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
           // 3. Bottom Actions Bar
           Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            decoration: const BoxDecoration(
-              color: AppColors.background,
-              border: Border(top: BorderSide(color: AppColors.surfaceBorder)),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              border: Border(
+                top: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              ),
             ),
             child: Row(
               children: [
@@ -667,13 +953,25 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                     );
                   },
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textSecondary,
-                    side: const BorderSide(color: AppColors.surfaceBorder),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    foregroundColor: Theme.of(context)
+                        .colorScheme
+                        .onSurfaceVariant,
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                   icon: const Icon(Icons.chat_outlined, size: 16),
-                  label: const Text('Copilot Chat', style: TextStyle(fontSize: 12)),
+                  label: const Text(
+                    'Copilot Chat',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
                 const SizedBox(width: 10),
 
@@ -684,24 +982,32 @@ class _AiTaskDecomposeSheetState extends State<AiTaskDecomposeSheet> {
                         ? null
                         : _handleApply,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: AppColors.onPrimary,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     icon: _isApplying
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Theme.of(context).colorScheme.onPrimary,
+                            ),
                           )
                         : const Icon(Icons.check_circle_outline, size: 16),
                     label: Text(
                       _isApplying
                           ? 'Applying...'
                           : 'Apply ${_subtasks.length} Subtasks',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),

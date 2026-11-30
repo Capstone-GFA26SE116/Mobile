@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
 import '../models/dashboard_models.dart';
@@ -7,7 +8,7 @@ class DashboardRepository {
   final ApiClient _apiClient;
 
   DashboardRepository({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient();
+    : _apiClient = apiClient ?? ApiClient();
 
   Future<UserProfileModel> getUserProfile() async {
     try {
@@ -21,17 +22,16 @@ class DashboardRepository {
     }
   }
 
-  Future<List<CalendarSlotModel>> getTodaySlots() async {
+  Future<List<CalendarSlotModel>> getWeekSlots(DateTime day) async {
     try {
-      final now = DateTime.now();
-      final startOfDay = DateTime(now.year, now.month, now.day);
-      final startOfNextDay = startOfDay.add(const Duration(days: 1));
+      final startOfDay = DateTime(day.year, day.month, day.day);
+      final end = DateTime(day.year, day.month, day.day + 7);
 
       final response = await _apiClient.dio.get(
         ApiEndpoints.calendar,
         queryParameters: {
           'from': startOfDay.toUtc().toIso8601String(),
-          'to': startOfNextDay.toUtc().toIso8601String(),
+          'to': end.toUtc().toIso8601String(),
           'includeCancelled': false,
         },
       );
@@ -44,25 +44,52 @@ class DashboardRepository {
             .toList();
       }
       return [];
-    } catch (_) {
-      return [];
+    } on DioException catch (e) {
+      throw Exception(ApiClient.extractErrorMessage(e));
     }
   }
 
-  Future<String> syncGoogleCalendar() async {
-    try {
-      final response = await _apiClient.dio.post(ApiEndpoints.googleCalendarSync);
-      if (response.statusCode == 200 && response.data != null) {
-        final syncedCount = response.data['syncedEventsCount'] ?? 0;
-        return 'Sync complete! $syncedCount events preserved.';
-      }
-      return 'Sync complete! Optimized schedule is preserved.';
-    } catch (_) {
-      return 'Sync complete! Optimized schedule is preserved.';
-    }
+  List<CalendarSlotModel> upcomingTasks(
+    List<CalendarSlotModel> slots,
+    DateTime now,
+  ) {
+    const excluded = {
+      'completed',
+      'done',
+      'skipped',
+      'cancelled',
+      'canceled',
+      'archived',
+      'postponed',
+      'proposed',
+      'missed',
+    };
+    final future =
+        slots
+            .where(
+              (s) =>
+                  s.source.toLowerCase() == 'slot' &&
+                  !s.isAllDay &&
+                  s.start.isAfter(now) &&
+                  s.end.isAfter(s.start) &&
+                  (s.taskId?.isNotEmpty == true ||
+                      s.groupTaskId?.isNotEmpty == true) &&
+                  !excluded.contains(s.status?.toLowerCase()) &&
+                  !excluded.contains(s.taskStatus?.toLowerCase()),
+            )
+            .toList()
+          ..sort((a, b) => a.start.compareTo(b.start));
+    final seen = <(String?, String?)>{};
+    return future
+        .where((s) => seen.add((s.taskId, s.groupTaskId)))
+        .take(5)
+        .toList();
   }
 
-  List<FocusSlotItem> mapToFocusSlots(List<CalendarSlotModel> items, DateTime now) {
+  List<FocusSlotItem> mapToFocusSlots(
+    List<CalendarSlotModel> items,
+    DateTime now,
+  ) {
     final nowMs = now.millisecondsSinceEpoch;
 
     final rawSlots = items.map((item) {
@@ -70,9 +97,12 @@ class DashboardRepository {
       final endMs = item.end.millisecondsSinceEpoch;
       final durationMin = item.end.difference(item.start).inMinutes;
 
-      final title = (item.subTaskTitle != null && item.subTaskTitle!.trim().isNotEmpty)
+      final title =
+          (item.subTaskTitle != null && item.subTaskTitle!.trim().isNotEmpty)
           ? item.subTaskTitle!.trim()
-          : (item.title.trim().isNotEmpty ? item.title.trim() : 'Untitled block');
+          : (item.title.trim().isNotEmpty
+                ? item.title.trim()
+                : 'Untitled block');
 
       final descParts = [
         item.projectName?.trim(),
@@ -83,8 +113,8 @@ class DashboardRepository {
       final desc = item.explanation?.trim().isNotEmpty == true
           ? item.explanation!.trim()
           : (descParts.isNotEmpty
-              ? descParts.join(' · ')
-              : 'Focus block from your optimized schedule.');
+                ? descParts.join(' · ')
+                : 'Focus block from your optimized schedule.');
 
       final src = item.source.toLowerCase();
       String type;
@@ -100,18 +130,18 @@ class DashboardRepository {
 
       String status;
       final stLower = (item.status ?? '').toLowerCase();
-      if (stLower == 'cancelled' || stLower == 'canceled') {
-        status = 'upcoming';
-      } else if (endMs <= nowMs) {
-        status = 'done';
-      } else if (startMs <= nowMs) {
-        status = 'running';
-      } else {
-        status = 'upcoming';
-      }
+      status = switch (stLower) {
+        'done' || 'completed' => 'done',
+        'skipped' || 'cancelled' || 'canceled' => 'closed',
+        'inprogress' || 'overrun' => 'running',
+        'missed' => 'late',
+        'proposed' || 'postponed' => 'deferred',
+        _ => endMs <= nowMs ? 'late' : 'upcoming',
+      };
 
       final tags = <FocusSlotTag>[];
-      if (item.groupName != null) tags.add(FocusSlotTag(label: item.groupName!));
+      if (item.groupName != null)
+        tags.add(FocusSlotTag(label: item.groupName!));
       if (src == 'google') {
         tags.add(const FocusSlotTag(label: 'Google Calendar', tone: 'muted'));
       }
@@ -147,6 +177,18 @@ class DashboardRepository {
           : '${item.end.hour.toString().padLeft(2, '0')}:${item.end.minute.toString().padLeft(2, '0')}';
 
       return FocusSlotItem(
+        canStart:
+            src == "slot" &&
+            !item.isAllDay &&
+            ![
+              "completed",
+              "done",
+              "skipped",
+              "cancelled",
+              "canceled",
+              "archived",
+            ].contains(item.taskStatus?.toLowerCase()) &&
+            !["done", "skipped", "cancelled", "proposed"].contains(stLower),
         id: item.id,
         groupTaskId: item.groupTaskId,
         groupSubTaskId: item.groupSubTaskId,
@@ -174,8 +216,9 @@ class DashboardRepository {
     int nextIdx = -1;
     for (int i = 0; i < slots.length; i++) {
       final s = slots[i];
-      if (s.status == 'done') continue;
-      if (s.startMs <= nowMs) continue;
+      if (!s.canStart || s.status == 'done') continue;
+      if (s.endMs <= nowMs || !['next', 'upcoming'].contains(s.status))
+        continue;
       if (nextIdx == -1 || s.startMs < slots[nextIdx].startMs) {
         nextIdx = i;
       }
@@ -185,12 +228,18 @@ class DashboardRepository {
       final i = entry.key;
       final s = entry.value;
       String status;
-      if (s.endMs <= nowMs) {
-        status = 'done';
-      } else if (s.startMs <= nowMs) {
-        status = 'running';
+      if ([
+        'done',
+        'running',
+        'late',
+        'closed',
+        'deferred',
+      ].contains(s.status)) {
+        status = s.status;
+      } else if (s.endMs <= nowMs) {
+        status = 'late';
       } else {
-        status = (i == nextIdx) ? 'next' : 'upcoming';
+        status = i == nextIdx ? 'next' : 'upcoming';
       }
       return s.copyWith(status: status, nowMs: nowMs);
     }).toList();

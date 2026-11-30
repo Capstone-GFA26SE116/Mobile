@@ -46,6 +46,7 @@ void main() {
             } else if (request.method == 'POST') {
               posts.add(request);
               running = request.path.endsWith('/start');
+              if (running) data = {'sessionId': 'session-c'};
             } else {
               fail('Unexpected request ${request.path}');
             }

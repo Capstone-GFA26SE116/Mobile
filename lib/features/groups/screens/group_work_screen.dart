@@ -1,3 +1,6 @@
+import '../data/group_repository.dart';
+import '../logic/group_focus_tracker.dart';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
@@ -28,6 +31,7 @@ class GroupWorkScreen extends StatefulWidget {
 
 class _GroupWorkScreenState extends State<GroupWorkScreen> {
   late final _api = widget.client ?? ApiClient().dio;
+  late final _repo = GroupRepository(_api, _api);
   late var _work = _load();
   bool _saving = false;
 
@@ -68,17 +72,18 @@ class _GroupWorkScreenState extends State<GroupWorkScreen> {
     }
   }
 
-  Future<void> _submit(String path, Map<String, dynamic> data) async {
+  Future<void> _submit(Future<void> Function() action) async {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      await _api.post(path, data: data);
+      await action();
     } catch (error) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(ApiClient.extractErrorMessage(error))),
         );
     } finally {
+      await GroupFocusTracker.instance.refresh();
       if (mounted) await _refresh();
       if (mounted) setState(() => _saving = false);
     }
@@ -104,7 +109,9 @@ class _GroupWorkScreenState extends State<GroupWorkScreen> {
       ),
     );
     if (reason != null && mounted)
-      await _submit('/api/group-focus/$id/stop', {'stopReason': reason});
+      await _submit(
+        () => _repo.stopFocus(id, completed: reason == 'Completed'),
+      );
   }
 
   @override
@@ -165,12 +172,11 @@ class _GroupWorkScreenState extends State<GroupWorkScreen> {
                   onPressed: _saving
                       ? null
                       : () => _submit(
-                          '/api/group-tasks/${slot.taskId}/focus/start',
-                          {
-                            'scheduleSlotId': slot.slotId,
-                            if (slot.subTaskId != null)
-                              'subTaskId': slot.subTaskId,
-                          },
+                          () => _repo.startSlotFocus(
+                            slot.taskId,
+                            subTaskId: slot.subTaskId,
+                            scheduleSlotId: slot.slotId,
+                          ),
                         ),
                 ),
               if (work.assignments.isEmpty)
@@ -197,11 +203,10 @@ class _GroupWorkScreenState extends State<GroupWorkScreen> {
                           onPressed: _saving
                               ? null
                               : () => _submit(
-                                  '/api/group-tasks/${a.taskId}/focus/start',
-                                  {
-                                    if (a.subTaskId != null)
-                                      'subTaskId': a.subTaskId,
-                                  },
+                                  () => _repo.startFocus(
+                                    a.taskId,
+                                    subTaskId: a.subTaskId,
+                                  ),
                                 ),
                         ),
                 ),

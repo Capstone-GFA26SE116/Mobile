@@ -261,6 +261,10 @@ class ReshuffleRepository {
   /// `PUT /api/schedule-slots/{id}` replaces the whole slot: read it first and send
   /// it back with new times. Without [status], a Missed slot becomes Approved (M10).
   /// Returns the status the slot had.
+  Future<void> moveSlot(String slotId, DateTime start, DateTime end) async {
+    await _putSlot(slotId, start, end);
+  }
+
   Future<String> _putSlot(
     String slotId,
     DateTime start,

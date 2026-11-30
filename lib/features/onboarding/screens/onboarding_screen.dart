@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../home/screens/main_shell_screen.dart';
 import '../data/onboarding_repository.dart';
@@ -56,10 +57,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _handleSubmit() async {
-    if (_zone.trim().isEmpty || [_buffer, _reminder].any((v) => v == null || v < 0 || v > 120) || _endTime.compareTo(_startTime) <= 0) {
+    if (_zone.trim().isEmpty ||
+        [_buffer, _reminder].any((v) => v == null || v < 0 || v > 120) ||
+        _endTime.compareTo(_startTime) <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Enter a time zone, an end time after the start, and 0–120 minutes for each interval.'),
+          content: Text(
+            'Enter a time zone, an end time after the start, and 0–120 minutes for each interval.',
+          ),
           backgroundColor: AppColors.warning,
         ),
       );
@@ -113,14 +118,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Personalization Setup',
           style: TextStyle(
-            color: AppColors.textPrimary,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
@@ -135,19 +140,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             children: [
               TextFormField(
                 initialValue: _zone,
-                decoration: const InputDecoration(labelText: 'Time zone (IANA)', hintText: 'Asia/Ho_Chi_Minh'),
+                decoration: const InputDecoration(
+                  labelText: 'Time zone (IANA)',
+                  hintText: 'Asia/Ho_Chi_Minh',
+                ),
                 onChanged: (value) => _zone = value,
               ),
               const SizedBox(height: 12),
               TextFormField(
-                initialValue: '15', keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Break between tasks (minutes)'),
+                initialValue: '15',
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Break between tasks (minutes)',
+                ),
                 onChanged: (value) => _buffer = int.tryParse(value),
               ),
               const SizedBox(height: 12),
               TextFormField(
-                initialValue: '15', keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Remind me before a task (minutes)'),
+                initialValue: '15',
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Remind me before a task (minutes)',
+                ),
                 onChanged: (value) => _reminder = int.tryParse(value),
               ),
               const SizedBox(height: 16),
@@ -195,14 +209,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     const SizedBox(height: 12),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text(
+                      title: Text(
                         'Work on weekends (Sat, Sun)',
                         style: TextStyle(
-                          color: AppColors.textPrimary,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 14,
                         ),
                       ),
-                      activeThumbColor: AppColors.primary,
+                      activeThumbColor: Theme.of(context).colorScheme.primary,
                       value: _worksOnWeekend,
                       onChanged: (v) => setState(() => _worksOnWeekend = v),
                     ),
@@ -212,8 +226,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               const SizedBox(height: 16),
               _buildSectionCard(
                 title: '2. Work domains (optional)',
-                subtitle:
-                    'Choose the kinds of work you want more accurate estimates for.',
+                subtitle: 'Choose the kinds of work you want more accurate estimates for.',
                 child: _isLoadingDomains
                     ? const Center(
                         child: Padding(
@@ -229,22 +242,32 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           return FilterChip(
                             label: Text(d.name),
                             selected: selected,
-                            selectedColor: AppColors.primary.withValues(alpha: 0.2),
-                            checkmarkColor: AppColors.primary,
+                            selectedColor: Theme.of(context).colorScheme.primary
+                                .withValues(alpha: 0.2),
+                            checkmarkColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
                             labelStyle: TextStyle(
                               color: selected
-                                  ? AppColors.primary
-                                  : AppColors.textSecondary,
-                              fontWeight:
-                                  selected ? FontWeight.bold : FontWeight.normal,
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                              fontWeight: selected
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
                             ),
-                            backgroundColor: AppColors.surface,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .surface,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                               side: BorderSide(
                                 color: selected
-                                    ? AppColors.primary
-                                    : AppColors.surfaceBorder,
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
                               ),
                             ),
                             onSelected: (val) {
@@ -263,8 +286,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               const SizedBox(height: 16),
               _buildSectionCard(
                 title: '3. Peak Productivity Hours',
-                subtitle:
-                    'AI prioritizes challenging tasks and urgent deadlines during these hours.',
+                subtitle: 'AI prioritizes challenging tasks and urgent deadlines during these hours.',
                 child: Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -274,22 +296,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     return ChoiceChip(
                       label: Text('${hour.toString().padLeft(2, '0')}:00'),
                       selected: selected,
-                      selectedColor: AppColors.primary.withValues(alpha: 0.2),
+                      selectedColor: Theme.of(context).colorScheme.primary
+                          .withValues(alpha: 0.2),
                       labelStyle: TextStyle(
                         color: selected
-                            ? AppColors.primary
-                            : AppColors.textSecondary,
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12,
-                        fontWeight:
-                            selected ? FontWeight.bold : FontWeight.normal,
+                        fontWeight: selected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
                       ),
-                      backgroundColor: AppColors.surface,
+                      backgroundColor: Theme.of(context).colorScheme.surface,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                         side: BorderSide(
                           color: selected
-                              ? AppColors.primary
-                              : AppColors.surfaceBorder,
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.outlineVariant,
                         ),
                       ),
                       onSelected: (val) {
@@ -306,36 +330,37 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              if (_selectedDomainIds.isNotEmpty) _buildSectionCard(
-                title: '4. Do you frequently overrun your estimated time?',
-                subtitle:
-                    'Self-assessment to calibrate initial Kbias factor.',
-                child: Column(
-                  children: [
-                    _buildRadioOption('Rarely', 'Rarely'),
-                    _buildRadioOption('Sometimes', 'Sometimes'),
-                    _buildRadioOption('Often', 'Often'),
-                    _buildRadioOption('Always', 'Always'),
-                  ],
+              if (_selectedDomainIds.isNotEmpty)
+                _buildSectionCard(
+                  title: '4. Do you frequently overrun your estimated time?',
+                  subtitle:
+                      'Self-assessment to calibrate initial Kbias factor.',
+                  child: Column(
+                    children: [
+                      _buildRadioOption('Rarely', 'Rarely'),
+                      _buildRadioOption('Sometimes', 'Sometimes'),
+                      _buildRadioOption('Often', 'Often'),
+                      _buildRadioOption('Always', 'Always'),
+                    ],
+                  ),
                 ),
-              ),
               const SizedBox(height: 28),
               ElevatedButton(
                 onPressed: _isSubmitting ? null : _handleSubmit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 child: _isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: AppColors.primary,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       )
                     : const Text(
@@ -363,17 +388,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 15,
               fontWeight: FontWeight.bold,
             ),
@@ -381,8 +406,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12,
             ),
           ),
@@ -400,9 +425,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }) {
     return Ink(
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: InkWell(
         onTap: onTap,
@@ -410,36 +435,40 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
           child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 11,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                const Icon(Icons.access_time, size: 16, color: AppColors.primary),
-                const SizedBox(width: 6),
-                Text(
-                  '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 11,
                 ),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(
+                    Icons.access_time,
+                    size: 16,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildRadioOption(String label, String value) {
     final selected = _overrunLevel == value;
@@ -451,14 +480,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             Icon(
               selected ? Icons.radio_button_checked : Icons.radio_button_off,
-              color: selected ? AppColors.primary : AppColors.textMuted,
+              color: selected
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
               size: 20,
             ),
             const SizedBox(width: 10),
             Text(
               label,
               style: TextStyle(
-                color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+                color: selected
+                    ? Theme.of(context).colorScheme.onSurface
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 14,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
               ),

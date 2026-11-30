@@ -1,38 +1,49 @@
+import '../../groups/logic/group_focus_tracker.dart';
+import '../../focus/widgets/start_focus.dart';
 import '../../groups/screens/group_work_screen.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
-import '../../assistant/screens/assistant_screen.dart';
 import '../../focus/logic/focus_session_controller.dart';
 import '../../focus/screens/focus_screen.dart';
-import '../../notifications/logic/notification_controller.dart';
-import '../../notifications/screens/notifications_screen.dart';
 import '../data/briefing_repository.dart';
 import '../data/dashboard_repository.dart';
 import '../models/dashboard_models.dart';
 import '../widgets/today_briefing_card.dart';
+import '../widgets/upcoming_tasks.dart';
+import '../widgets/dashboard_section_title.dart';
 
 class DashboardScreen extends StatefulWidget {
   final VoidCallback? onNavigateToSchedule;
 
-  const DashboardScreen({super.key, this.onNavigateToSchedule});
+  final DashboardRepository? repository;
+  final BriefingRepository? briefingRepository;
+  const DashboardScreen({
+    super.key,
+    this.onNavigateToSchedule,
+    this.repository,
+    this.briefingRepository,
+  });
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
-  final DashboardRepository _repository = DashboardRepository();
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
+  late final DashboardRepository _repository =
+      widget.repository ?? DashboardRepository();
   // W6-02: built lazily so tests and screens without the card never need the AI config.
   late final BriefingRepository _briefingRepository =
-      BriefingRepository.create();
+      widget.briefingRepository ?? BriefingRepository.create();
   int _briefingRefresh = 0;
 
-  UserProfileModel? _profile;
+  DateTime _scheduleDay = DateTime.now();
+  int _request = 0;
+  List<CalendarSlotModel> _weekSlots = [];
   List<FocusSlotItem> _focusSlots = [];
-  bool _isLoading = true;
   bool _slotsLoading = true;
   String? _slotsError;
 
@@ -42,61 +53,90 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    FocusSessionController().changes.addListener(_loadAllData);
     _loadAllData();
-    _startTicker();
   }
 
   @override
   void dispose() {
+    FocusSessionController().changes.removeListener(_loadAllData);
+    WidgetsBinding.instance.removeObserver(this);
     _tickTimer?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _loadAllData();
+  }
+
   void _startTicker() {
-    // Refresh slot statuses (running/next/done) every 30 seconds
-    _tickTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (!mounted || _focusSlots.isEmpty) return;
-      setState(() {
-        final nowMs = DateTime.now().millisecondsSinceEpoch;
-        _focusSlots = _repository.withUpNext(_focusSlots, nowMs);
-      });
-    });
+    _tickTimer?.cancel();
+    final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day + 1);
+    var nextTick = midnight.millisecondsSinceEpoch;
+    for (final slot in _focusSlots) {
+      for (final edge in [slot.startMs, slot.endMs]) {
+        if (edge > now.millisecondsSinceEpoch && edge < nextTick)
+          nextTick = edge;
+      }
+    }
+    _tickTimer = Timer(
+      Duration(milliseconds: nextTick - now.millisecondsSinceEpoch),
+      () {
+        final time = DateTime.now();
+        if (!DateUtils.isSameDay(_scheduleDay, time)) {
+          _loadAllData();
+          return;
+        }
+        setState(
+          () => _focusSlots = _repository.withUpNext(
+            _focusSlots,
+            time.millisecondsSinceEpoch,
+          ),
+        );
+        _startTicker();
+      },
+    );
   }
 
   Future<void> _loadAllData() async {
+    final request = ++_request;
     setState(() {
+      _scheduleDay = DateTime.now();
       _briefingRefresh++; // the AI Focus card reloads too
-      _isLoading = true;
       _slotsLoading = true;
       _slotsError = null;
     });
 
     try {
-      final results = await Future.wait([
-        _repository.getUserProfile(),
-        _repository.getTodaySlots(),
-      ]);
-
-      if (!mounted) return;
-
-      final profile = results[0] as UserProfileModel;
-      final rawSlots = results[1] as List<CalendarSlotModel>;
-      final focusSlots = _repository.mapToFocusSlots(rawSlots, DateTime.now());
+      final day = _scheduleDay;
+      final rawSlots = await _repository.getWeekSlots(day);
+      if (!mounted || request != _request) return;
+      final start = DateUtils.dateOnly(day);
+      final end = DateTime(day.year, day.month, day.day + 1);
+      final today = rawSlots
+          .where((s) => s.start.isBefore(end) && s.end.isAfter(start))
+          .toList();
+      final focusSlots = _repository.mapToFocusSlots(today, DateTime.now());
 
       setState(() {
-        _profile = profile;
+        _weekSlots = rawSlots;
         _focusSlots = focusSlots;
-        _isLoading = false;
         _slotsLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
-        _isLoading = false;
         _slotsLoading = false;
+        _focusSlots = [];
+        _weekSlots = [];
         _slotsError = 'Unable to load today\'s schedule. Pull down to retry.';
       });
+    } finally {
+      if (mounted && request == _request) _startTicker();
     }
   }
 
@@ -108,60 +148,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return h > 0 ? '${h}h ${m.toString().padLeft(2, '0')}' : '${m}m';
   }
 
-  String _formatDuration(int minutes) {
-    if (minutes <= 0) return '0m';
-    final h = minutes ~/ 60;
-    final m = minutes % 60;
-    if (h > 0 && m > 0) return '${h}h ${m}m';
-    if (h > 0) return '${h}h';
-    return '${m}m';
-  }
-
-  String _formatTime(String? timeStr, {String fallback = '08:00'}) {
-    if (timeStr == null || timeStr.trim().isEmpty) return fallback;
-    final parts = timeStr.trim().split(':');
-    if (parts.length >= 2) {
-      return '${parts[0]}:${parts[1]}';
+  Future<void> _handleStartFocus(
+    FocusSlotItem slot, {
+    bool fromSheet = true,
+  }) async {
+    if (!slot.isDueAt(DateTime.now().millisecondsSinceEpoch)) {
+      if (fromSheet) Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This focus block is outside its scheduled time.'),
+        ),
+      );
+      return;
     }
-    return timeStr;
-  }
-
-  String _getFormattedDate() {
-    final now = DateTime.now();
-    const weekdays = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final dayName = weekdays[now.weekday - 1];
-    final monthName = months[now.month - 1];
-    return '$dayName, $monthName ${now.day}';
-  }
-
-  Future<void> _handleStartFocus(FocusSlotItem slot) async {
     if (slot.groupTaskId != null) {
-      Navigator.pop(context);
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GroupWorkScreen(slot: (
-        taskId: slot.groupTaskId!, subTaskId: slot.groupSubTaskId, slotId: slot.id, title: slot.title,
-      ))));
+      if (fromSheet) Navigator.pop(context);
+      await openGroupFocus(
+        context,
+        taskId: slot.groupTaskId!,
+        subTaskId: slot.groupSubTaskId,
+        scheduleSlotId: slot.id,
+      );
       if (mounted) await _loadAllData();
       return;
     }
@@ -172,16 +179,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     if (controller.isRunning &&
         controller.currentSession?.scheduleSlotId == slot.id) {
-      Navigator.pop(context);
+      if (fromSheet) Navigator.pop(context);
       Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => const FocusScreen()));
       return;
     }
 
     try {
-      Navigator.pop(context);
+      if (fromSheet) Navigator.pop(context);
 
-      await controller.startSession(
+      await openFocus(
+        context,
         taskId: taskId,
         subTaskId: slot.subTaskId,
         scheduleSlotId: slot.id.isNotEmpty && !slot.id.startsWith('task_')
@@ -189,19 +197,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
             : null,
         plannedDurationMinutes: plannedMinutes > 0 ? plannedMinutes : 30,
       );
-
-      if (!mounted) return;
-      Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => const FocusScreen()));
+      if (mounted) await _loadAllData();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             e.toString().replaceAll('Exception: ', ''),
-            style: const TextStyle(color: AppColors.danger),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
-          backgroundColor: AppColors.dangerTint,
+          backgroundColor: Theme.of(context).colorScheme.errorContainer,
         ),
       );
     }
@@ -211,7 +216,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     showModalBottomSheet(
       isScrollControlled: true,
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -219,159 +224,151 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
-            child: SingleChildScrollView(child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceBorder,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.schedule,
-                          size: 16,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${slot.start} - ${slot.end}',
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    _buildStatusBadge(slot.status, null),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                Text(
-                  slot.title,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-
-                Text(
-                  slot.desc,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                if (slot.tags.isNotEmpty) ...[
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: slot.tags.map((t) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.background,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.surfaceBorder),
-                        ),
-                        child: Text(
-                          t.label,
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 20),
-                ],
-
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (slot.status != 'done' && (slot.taskId != null || slot.groupTaskId != null)) ...[
-                      ElevatedButton.icon(
-                        onPressed: () => _handleStartFocus(slot),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: AppColors.background,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        icon: const Icon(Icons.play_arrow, size: 20),
-                        label: Text(
-                          FocusSessionController().isRunning &&
-                                  FocusSessionController()
-                                          .currentSession
-                                          ?.scheduleSlotId ==
-                                      slot.id
-                              ? 'In Progress (Open Timer)'
-                              : 'Start Focus Session',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                        borderRadius: BorderRadius.circular(2),
                       ),
-                      const SizedBox(height: 10),
-                    ],
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.pop(context),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(
-                                color: AppColors.surfaceBorder,
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.schedule,
+                            size: 16,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${slot.start} - ${slot.end}',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
                             ),
-                            child: const Text(
-                              'Close',
-                              style: TextStyle(color: AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                      _buildStatusBadge(slot.status, null),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  Text(
+                    slot.title,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  Text(
+                    slot.desc,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  if (slot.tags.isNotEmpty) ...[
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: slot.tags.map((t) {
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surface,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant,
+                            ),
+                          ),
+                          child: Text(
+                            t.label,
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (slot.isDueAt(
+                        DateTime.now().millisecondsSinceEpoch,
+                      )) ...[
+                        ElevatedButton.icon(
+                          onPressed: () => _handleStartFocus(slot),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .surface,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const Icon(Icons.play_arrow, size: 20),
+                          label: Text(
+                            FocusSessionController().isRunning &&
+                                    FocusSessionController()
+                                            .currentSession
+                                            ?.scheduleSlotId ==
+                                        slot.id
+                                ? 'In Progress (Open Timer)'
+                                : 'Start Focus Session',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
-                        if (widget.onNavigateToSchedule != null) ...[
-                          const SizedBox(width: 12),
+                        const SizedBox(height: 10),
+                      ],
+                      Row(
+                        children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                widget.onNavigateToSchedule!();
-                              },
+                              onPressed: () => Navigator.pop(context),
                               style: OutlinedButton.styleFrom(
-                                side: const BorderSide(
-                                  color: AppColors.surfaceBorder,
+                                side: BorderSide(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
                                 ),
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 12,
@@ -380,19 +377,55 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
-                              child: const Text(
-                                'View in Schedule',
-                                style: TextStyle(color: AppColors.textPrimary),
+                              child: Text(
+                                'Close',
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                               ),
                             ),
                           ),
+                          if (widget.onNavigateToSchedule != null) ...[
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  widget.onNavigateToSchedule!();
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .outlineVariant,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                child: Text(
+                                  'View in Schedule',
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            )),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         );
       },
@@ -401,101 +434,98 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        ),
-      );
-    }
-
-    final fullName = _profile?.fullName ?? 'Freelancer';
-    final firstName = fullName.trim().split(RegExp(r'\s+')).first;
-    final totalSlots = _focusSlots.length;
-
-    // Calculate real focus metrics from slots
-    int totalPlannedMinutes = 0;
-    int completedMinutes = 0;
-
-    for (final s in _focusSlots) {
-      final diffMin = ((s.endMs - s.startMs) / 60000).round();
-      final validMin = diffMin > 0 ? diffMin : 45;
-      totalPlannedMinutes += validMin;
-      if (s.status == 'done') {
-        completedMinutes += validMin;
-      }
-    }
-
-    final double completionPercent = totalPlannedMinutes > 0
-        ? (completedMinutes / totalPlannedMinutes).clamp(0.0, 1.0)
-        : 0.0;
-
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final due = _slotsLoading
+        ? <FocusSlotItem>[]
+        : _focusSlots.where((slot) => slot.isDueAt(nowMs)).toList();
+    final next = due.firstOrNull;
+    final personalIds = due.map((s) => s.taskId).whereType<String>().toSet();
     return Scaffold(
-      backgroundColor: AppColors.background,
-      floatingActionButton: FloatingActionButton(
-        // MainShellScreen keeps every tab alive (IndexedStack) and Schedule has its own FAB,
-        // so the default hero tag would clash.
-        heroTag: 'assistant-fab',
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.onPrimary,
-        tooltip: 'AI Assistant',
-        onPressed: () => Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const AssistantScreen())),
-        child: const Icon(Icons.record_voice_over),
-      ),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
+        top: false,
         child: RefreshIndicator(
-          color: AppColors.primary,
-          backgroundColor: AppColors.surface,
+          color: Theme.of(context).colorScheme.primary,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           onRefresh: _loadAllData,
           child: SingleChildScrollView(
             controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // 1. HEADER (Greeting & Google Calendar Sync)
-                _buildHeader(firstName, totalSlots),
-                const SizedBox(height: 24),
-
-                // 2. WEEKLY CALENDAR STRIP (Temporal Context)
+                ListenableBuilder(
+                  listenable: Listenable.merge([
+                    FocusSessionController(),
+                    GroupFocusTracker.instance,
+                  ]),
+                  builder: (context, _) {
+                    final focus = FocusSessionController();
+                    final group = GroupFocusTracker.instance.value;
+                    if (focus.isRunning) {
+                      final session = focus.currentSession;
+                      return _focusCard(
+                        'Personal session in progress',
+                        session?.subTaskTitle ??
+                            session?.taskTitle ??
+                            'Focus session',
+                        'Open timer',
+                        () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const FocusScreen(),
+                          ),
+                        ),
+                      );
+                    }
+                    if (group != null) {
+                      return _focusCard(
+                        'Group session in progress',
+                        group.subTaskTitle ?? group.taskTitle,
+                        'Open timer',
+                        () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const GroupWorkScreen(),
+                          ),
+                        ),
+                      );
+                    }
+                    if (next != null) {
+                      return _focusCard(
+                        'Scheduled now · ${next.start} – ${next.end}',
+                        next.title,
+                        'Start focus',
+                        () => _handleStartFocus(next, fromSheet: false),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  },
+                ),
                 _buildWeeklyDayStrip(),
                 const SizedBox(height: 18),
 
                 // 2b. AI FOCUS TODAY (W6-02): what to do first and why
-                TodayBriefingCard(
-                  repository: _briefingRepository,
-                  refreshKey: _briefingRefresh,
-                ),
-                const SizedBox(height: 18),
-
-                // 3. PERSONAL WORK RHYTHM & INSIGHTS (Personal Work Statistics)
-                _buildPersonalWorkInsights(
-                  totalSlots: totalSlots,
-                  plannedMinutes: totalPlannedMinutes,
-                  completedMinutes: completedMinutes,
-                  completionRate: completionPercent,
-                  workdayStart: _profile?.workDayStart,
-                  workdayEnd: _profile?.workDayEnd,
-                  bufferMin: _profile?.defaultBufferMinutes ?? 15,
-                ),
-                const SizedBox(height: 22),
-
-                // 4. TODAY'S SCHEDULE TIMELINE
                 _buildTodayScheduleSection(),
-                const SizedBox(height: 20),
-
-                // 5. PRODUCTIVITY INSIGHT BANNER
-                _buildProductivityInsightBanner(
-                  totalSlots: totalSlots,
-                  plannedMinutes: totalPlannedMinutes,
-                  bufferMin: _profile?.defaultBufferMinutes ?? 15,
-                  workdayStart: _profile?.workDayStart,
-                  workdayEnd: _profile?.workDayEnd,
-                ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 12),
+                if (personalIds.isNotEmpty)
+                  TodayBriefingCard(
+                    taskIds: personalIds,
+                    repository: _briefingRepository,
+                    refreshKey: _briefingRefresh,
+                  ),
+                if (!_slotsLoading && _slotsError == null) ...[
+                  if (personalIds.isNotEmpty) const SizedBox(height: 16),
+                  UpcomingTasks(
+                    slots: _repository.upcomingTasks(
+                      _weekSlots,
+                      DateTime.now(),
+                    ),
+                    onReturn: _loadAllData,
+                  ),
+                ],
+                const SizedBox(height: 18),
               ],
             ),
           ),
@@ -507,112 +537,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // ===========================================================================
   // 1. HEADER
   // ===========================================================================
-  Widget _buildHeader(String firstName, int totalSlots) {
-    final notifCtrl = NotificationController();
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
+  Widget _focusCard(
+    String label,
+    String title,
+    String action,
+    VoidCallback onTap,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _getFormattedDate().toUpperCase(),
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
+                label,
+                style: TextStyle(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                title,
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 8),
-
-              Text(
-                'Hello, $firstName',
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.75,
-                ),
-              ),
-              const SizedBox(height: 3),
-
-              Text(
-                totalSlots > 0
-                    ? 'You have $totalSlots scheduled focus blocks for today.'
-                    : 'Here is your personal work rhythm and focus overview.',
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                  height: 1.4,
-                ),
-              ),
+              FilledButton(onPressed: onTap, child: Text(action)),
             ],
           ),
         ),
-        AnimatedBuilder(
-          animation: notifCtrl,
-          builder: (context, _) {
-            final unread = notifCtrl.unreadCount;
-            return Container(
-              margin: const EdgeInsets.only(top: 8),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.surfaceBorder),
-              ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  IconButton(
-                    icon: const Icon(
-                      Icons.notifications_outlined,
-                      color: AppColors.textPrimary,
-                      size: 22,
-                    ),
-                    tooltip: 'Notifications',
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const NotificationsScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  if (unread > 0)
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          unread > 9 ? '9+' : unread.toString(),
-                          style: const TextStyle(
-                            color: AppColors.background,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            );
-          },
-        ),
-      ],
+      ),
     );
   }
 
-  // ===========================================================================
-  // 2. WEEKLY CALENDAR STRIP (7 DAYS)
-  // ===========================================================================
   Widget _buildWeeklyDayStrip() {
     final now = DateTime.now();
     // Find Monday of current week
@@ -627,9 +593,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -645,7 +611,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Text(
                 dayLabels[index],
                 style: TextStyle(
-                  color: isToday ? AppColors.primary : AppColors.textMuted,
+                  color: isToday
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 11,
                   fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
                 ),
@@ -656,18 +624,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 height: 30,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isToday ? AppColors.primary : Colors.transparent,
+                  color: isToday
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.transparent,
                   shape: BoxShape.circle,
                   border: isToday
                       ? null
                       : Border.all(
-                          color: AppColors.surfaceBorder.withValues(alpha: 0.5),
+                          color: Theme.of(context).colorScheme.outlineVariant
+                              .withValues(alpha: 0.5),
                         ),
                 ),
                 child: Text(
                   '${date.day}',
                   style: TextStyle(
-                    color: isToday ? AppColors.onPrimary : AppColors.textSecondary,
+                    color: isToday
+                        ? Theme.of(context).colorScheme.onPrimary
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
                     fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
                   ),
@@ -680,176 +653,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // ===========================================================================
-  // 3. PERSONAL WORK RHYTHM & INSIGHTS (Self-Awareness Cards)
-  // ===========================================================================
-  Widget _buildPersonalWorkInsights({
-    required int totalSlots,
-    required int plannedMinutes,
-    required int completedMinutes,
-    required double completionRate,
-    required String? workdayStart,
-    required String? workdayEnd,
-    required int bufferMin,
-  }) {
-    final startStr = _formatTime(workdayStart, fallback: '08:00');
-    final endStr = _formatTime(workdayEnd, fallback: '18:00');
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: const [
-            Icon(Icons.query_stats, color: AppColors.primary, size: 16),
-            SizedBox(width: 6),
-            Text(
-              'Work Rhythm & Focus Overview',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 14.5,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        // 2x2 Grid of essential self-awareness metrics
-        Row(
-          children: [
-            // Card 1: Focus Time Planned
-            Expanded(
-              child: _buildInsightCard(
-                icon: Icons.timer_outlined,
-                iconColor: AppColors.primary,
-                title: 'Planned Focus',
-                value: _formatDuration(plannedMinutes),
-                subtitle: totalSlots > 0
-                    ? '$totalSlots blocks today'
-                    : 'No blocks set',
-              ),
-            ),
-            const SizedBox(width: 10),
-            // Card 2: Completion Progress
-            Expanded(
-              child: _buildInsightCard(
-                icon: Icons.task_alt,
-                iconColor: AppColors.primary,
-                title: 'Completed',
-                value: _formatDuration(completedMinutes),
-                subtitle: '${(completionRate * 100).toInt()}% of daily target',
-                trailingProgress: completionRate,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        Row(
-          children: [
-            // Card 3: Personal Workday Window
-            Expanded(
-              child: _buildInsightCard(
-                icon: Icons.wb_sunny_outlined,
-                iconColor: AppColors.warning,
-                title: 'Workday Window',
-                value: '$startStr - $endStr',
-                subtitle: '${bufferMin}m buffer between tasks',
-              ),
-            ),
-            const SizedBox(width: 10),
-            // Card 4: K_bias Multiplier (Metanoia's Core Value)
-            Expanded(
-              child: _buildInsightCard(
-                icon: Icons.auto_awesome,
-                iconColor: AppColors.primary,
-                title: 'Time Calibration',
-                value: '1.25x (Learned)',
-                subtitle: 'AI buffer protects deadlines',
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildInsightCard({
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required String value,
-    required String subtitle,
-    double? trailingProgress,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              Icon(icon, size: 15, color: iconColor),
-            ],
-          ),
-          const SizedBox(height: 6),
-
-          Text(
-            value,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              letterSpacing: -0.2,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 4),
-
-          if (trailingProgress != null && trailingProgress > 0) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: LinearProgressIndicator(
-                value: trailingProgress,
-                backgroundColor: AppColors.surfaceBorder,
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  AppColors.primary,
-                ),
-                minHeight: 3,
-              ),
-            ),
-            const SizedBox(height: 4),
-          ],
-
-          Text(
-            subtitle,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ===========================================================================
-  // 4. TODAY'S SCHEDULE SECTION
-  // ===========================================================================
   Widget _buildTodayScheduleSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -857,36 +660,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  "Today's Schedule",
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
+            const Expanded(child: DashboardSectionTitle("Today's Schedule")),
             if (widget.onNavigateToSchedule != null)
               InkWell(
                 onTap: widget.onNavigateToSchedule,
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Text(
                     'Weekly Schedule →',
                     style: TextStyle(
-                      color: AppColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -901,8 +684,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 36),
             alignment: Alignment.center,
-            child: const CircularProgressIndicator(
-              color: AppColors.primary,
+            child: CircularProgressIndicator(
+              color: Theme.of(context).colorScheme.primary,
               strokeWidth: 2,
             ),
           )
@@ -910,24 +693,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: AppColors.danger.withValues(alpha: 0.3),
+                color: Theme.of(context).colorScheme.error
+                    .withValues(alpha: 0.3),
               ),
             ),
             child: Column(
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline,
-                  color: AppColors.danger,
+                  color: Theme.of(context).colorScheme.error,
                   size: 26,
                 ),
                 const SizedBox(height: 8),
                 Text(
                   _slotsError!,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
                   ),
                   textAlign: TextAlign.center,
@@ -935,9 +719,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: _loadAllData,
-                  child: const Text(
+                  child: Text(
                     'Retry',
-                    style: TextStyle(color: AppColors.primary),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 ),
               ],
@@ -948,23 +734,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.surfaceBorder),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.event_available,
-                  color: AppColors.textMuted,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   size: 34,
                 ),
                 const SizedBox(height: 10),
-                const Text(
+                Text(
                   'No focus blocks scheduled for today.',
                   style: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -974,7 +762,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Text(
                   'Let AI propose an optimal schedule according to your deadlines.',
                   style: TextStyle(
-                    color: AppColors.textMuted.withValues(alpha: 0.8),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant
+                        .withValues(alpha: 0.8),
                     fontSize: 11.5,
                   ),
                   textAlign: TextAlign.center,
@@ -997,7 +786,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 9,
@@ -1034,16 +823,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final remainMs = slot.endMs - slot.nowMs;
     final remainLabel = isRunning ? _formatRemain(remainMs) : null;
 
-    Color borderColor = AppColors.surfaceBorder;
-    if (isRunning) borderColor = AppColors.primary;
-    if (isNext) borderColor = AppColors.primary.withValues(alpha: 0.6);
+    Color borderColor = Theme.of(context).colorScheme.outlineVariant;
+    if (isRunning) borderColor = Theme.of(context).colorScheme.primary;
+    if (isNext)
+      borderColor = Theme.of(context).colorScheme.primary
+          .withValues(alpha: 0.6);
 
     return InkWell(
       onTap: () => _showSlotDetails(slot),
       borderRadius: BorderRadius.circular(12),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: borderColor, width: isRunning ? 1.5 : 1),
         ),
@@ -1055,8 +846,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 width: 4,
                 decoration: BoxDecoration(
                   color: isRunning
-                      ? AppColors.primary
-                      : (isNext ? AppColors.primary : Colors.transparent),
+                      ? Theme.of(context).colorScheme.primary
+                      : (isNext
+                            ? Theme.of(context).colorScheme.primary
+                            : Colors.transparent),
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(12),
                     bottomLeft: Radius.circular(12),
@@ -1076,8 +869,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       slot.start,
                       style: TextStyle(
                         color: isRunning || isNext
-                            ? AppColors.primary
-                            : AppColors.textPrimary,
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
                       ),
@@ -1085,8 +878,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(height: 2),
                     Text(
                       slot.end,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 11,
                       ),
                     ),
@@ -1094,7 +887,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
 
-              const VerticalDivider(color: AppColors.surfaceBorder, width: 1),
+              VerticalDivider(
+                color: Theme.of(context).colorScheme.outlineVariant,
+                width: 1,
+              ),
 
               Expanded(
                 child: Padding(
@@ -1110,19 +906,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           spacing: 4,
                           runSpacing: 4,
                           children: slot.tags.map((t) {
-                            Color bg = AppColors.background;
-                            Color textCol = AppColors.textMuted;
+                            Color bg = Theme.of(context).colorScheme.surface;
+                            Color textCol = Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant;
                             if (t.tone == 'primary') {
-                              bg = AppColors.primary.withValues(alpha: 0.15);
-                              textCol = AppColors.primary;
+                              bg = Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: 0.15);
+                              textCol = Theme.of(context).colorScheme.primary;
                             } else if (t.tone == 'success') {
-                              bg = AppColors.primary.withValues(
-                                alpha: 0.15,
-                              );
-                              textCol = AppColors.primary;
+                              bg = Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: 0.15);
+                              textCol = Theme.of(context).colorScheme.primary;
                             } else if (t.tone == 'warning') {
-                              bg = AppColors.warning.withValues(alpha: 0.15);
-                              textCol = AppColors.warning;
+                              bg = Theme.of(context).colorScheme.tertiary
+                                  .withValues(alpha: 0.15);
+                              textCol = Theme.of(context).colorScheme.tertiary;
                             }
                             return Container(
                               padding: const EdgeInsets.symmetric(
@@ -1151,8 +950,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         slot.title,
                         style: TextStyle(
                           color: isDone
-                              ? AppColors.textMuted
-                              : AppColors.textPrimary,
+                              ? Theme.of(context).colorScheme.onSurfaceVariant
+                              : Theme.of(context).colorScheme.onSurface,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                           decoration: isDone
@@ -1164,8 +963,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                       Text(
                         slot.desc,
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 11.5,
                         ),
                         maxLines: 2,
@@ -1180,7 +979,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 padding: const EdgeInsets.only(right: 12),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: [_buildStatusBadge(slot.status, remainLabel)],
+                  children: [
+                    slot.isDueAt(slot.nowMs) && !isRunning
+                        ? const Text('Due now')
+                        : _buildStatusBadge(slot.status, remainLabel),
+                  ],
                 ),
               ),
             ],
@@ -1191,16 +994,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildStatusBadge(String status, String? remainLabel) {
+    if (['late', 'closed', 'deferred'].contains(status))
+      return Text(
+        switch (status) {
+          'closed' => 'Closed',
+          'deferred' => 'Deferred',
+          _ => 'Late',
+        },
+        style: TextStyle(
+          color: status == 'late'
+              ? Theme.of(context).colorScheme.error
+              : Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      );
     if (status == 'done') {
       return Row(
         mainAxisSize: MainAxisSize.min,
-        children: const [
-          Icon(Icons.check_circle, size: 14, color: AppColors.primary),
+        children: [
+          Icon(
+            Icons.check_circle,
+            size: 14,
+            color: Theme.of(context).colorScheme.primary,
+          ),
           SizedBox(width: 4),
           Text(
             'Done',
             style: TextStyle(
-              color: AppColors.primary,
+              color: Theme.of(context).colorScheme.primary,
               fontSize: 11,
               fontWeight: FontWeight.bold,
             ),
@@ -1211,18 +1031,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.15),
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.4),
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
           ),
         ),
         child: Column(
           children: [
-            const Text(
+            Text(
               'In Progress',
               style: TextStyle(
-                color: AppColors.primary,
+                color: Theme.of(context).colorScheme.primary,
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
               ),
@@ -1231,7 +1051,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Text(
                 '$remainLabel left',
                 style: TextStyle(
-                  color: AppColors.primary.withValues(alpha: 0.8),
+                  color: Theme.of(context).colorScheme.primary
+                      .withValues(alpha: 0.8),
                   fontSize: 9,
                 ),
               ),
@@ -1242,99 +1063,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.15),
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.4)),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
+          ),
         ),
-        child: const Text(
+        child: Text(
           'Up Next',
           style: TextStyle(
-            color: AppColors.primary,
+            color: Theme.of(context).colorScheme.primary,
             fontSize: 10,
             fontWeight: FontWeight.bold,
           ),
         ),
       );
     } else {
-      return const Icon(
+      return Icon(
         Icons.chevron_right,
-        color: AppColors.textMuted,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
         size: 18,
       );
     }
-  }
-
-  // ===========================================================================
-  // 5. PRODUCTIVITY INSIGHT BANNER (Helpful, non-intrusive tip)
-  // ===========================================================================
-  Widget _buildProductivityInsightBanner({
-    required int totalSlots,
-    required int plannedMinutes,
-    required int bufferMin,
-    required String? workdayStart,
-    required String? workdayEnd,
-  }) {
-    final startStr = _formatTime(workdayStart, fallback: '08:00');
-    final endStr = _formatTime(workdayEnd, fallback: '18:00');
-
-    String tipMessage;
-    if (totalSlots > 0) {
-      tipMessage =
-          'You have ${_formatDuration(plannedMinutes)} of focus time planned. Taking your ${bufferMin}m buffer between sessions prevents cognitive fatigue.';
-    } else {
-      tipMessage =
-          'Your active workday window is $startStr – $endStr. Use the Schedule tab to let AI build an optimized day for your milestones.';
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceBorder),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(
-              Icons.lightbulb_outline,
-              color: AppColors.primary,
-              size: 18,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Productivity Insight',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  tipMessage,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 11.5,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

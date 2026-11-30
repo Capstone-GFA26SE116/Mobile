@@ -41,15 +41,15 @@ class FocusStartResponse {
   factory FocusStartResponse.fromJson(Map<String, dynamic> json) {
     return FocusStartResponse(
       sessionId: json['sessionId']?.toString() ?? '',
-      startedAt: DateTime.tryParse(json['startedAt']?.toString() ?? '') ??
+      startedAt:
+          DateTime.tryParse(json['startedAt']?.toString() ?? '') ??
           DateTime.now(),
       captureMethod: json['captureMethod']?.toString() ?? 'Timer',
       plannedMinutes: (json['plannedMinutes'] as num?)?.toInt() ?? 0,
       expectedEndAt: json['expectedEndAt'] != null
           ? DateTime.tryParse(json['expectedEndAt'].toString())
           : null,
-      startedEarlyMinutes:
-          (json['startedEarlyMinutes'] as num?)?.toInt() ?? 0,
+      startedEarlyMinutes: (json['startedEarlyMinutes'] as num?)?.toInt() ?? 0,
       warning: json['warning']?.toString(),
     );
   }
@@ -88,10 +88,12 @@ class FocusCurrentResponse {
       subTaskId: json['subTaskId']?.toString(),
       subTaskTitle: json['subTaskTitle']?.toString(),
       scheduleSlotId: json['scheduleSlotId']?.toString(),
-      startedAt: DateTime.tryParse(json['startedAt']?.toString() ?? '') ??
+      startedAt:
+          DateTime.tryParse(json['startedAt']?.toString() ?? '') ??
           DateTime.now(),
       elapsedSeconds: (json['elapsedSeconds'] as num?)?.toInt() ?? 0,
-      serverTime: DateTime.tryParse(json['serverTime']?.toString() ?? '') ??
+      serverTime:
+          DateTime.tryParse(json['serverTime']?.toString() ?? '') ??
           DateTime.now(),
       isOverrun: json['isOverrun'] == true,
     );
@@ -113,10 +115,7 @@ class FocusStopRequest {
   final FocusStopReason stopReason;
   final String? note;
 
-  const FocusStopRequest({
-    required this.stopReason,
-    this.note,
-  });
+  const FocusStopRequest({required this.stopReason, this.note});
 
   Map<String, dynamic> toJson() {
     return {
@@ -144,7 +143,8 @@ class FocusStopResponse {
   factory FocusStopResponse.fromJson(Map<String, dynamic> json) {
     return FocusStopResponse(
       sessionId: json['sessionId']?.toString() ?? '',
-      endedAt: DateTime.tryParse(json['endedAt']?.toString() ?? '') ??
+      endedAt:
+          DateTime.tryParse(json['endedAt']?.toString() ?? '') ??
           DateTime.now(),
       sessionMinutes: (json['sessionMinutes'] as num?)?.toInt() ?? 0,
       taskTotalMinutes: (json['taskTotalMinutes'] as num?)?.toInt() ?? 0,
@@ -174,11 +174,16 @@ class FocusPendingConfirmationItem {
     return FocusPendingConfirmationItem(
       sessionId: json['sessionId']?.toString() ?? '',
       taskTitle: json['taskTitle']?.toString() ?? 'Task',
-      startedAt: DateTime.tryParse(json['startedAt']?.toString() ?? '') ??
+      startedAt:
+          DateTime.tryParse(json['startedAt']?.toString() ?? '') ??
           DateTime.now(),
-      endedAt: DateTime.tryParse(json['endedAt']?.toString() ?? '') ??
+      endedAt:
+          DateTime.tryParse(json['endedAt']?.toString() ?? '') ??
           DateTime.now(),
-      durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 0,
+      durationMinutes:
+          ((json['systemMinutes'] ?? json['durationMinutes']) as num?)
+              ?.toInt() ??
+          0,
       plannedMinutes: (json['plannedMinutes'] as num?)?.toInt() ?? 0,
     );
   }

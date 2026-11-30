@@ -1,6 +1,7 @@
+import '../logic/group_focus_tracker.dart';
+
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../data/group_repository.dart';
 import '../models/group_models.dart';
 import '../widgets/group_widgets.dart';
@@ -48,6 +49,7 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
 
   Future<void> _load() async {
     try {
+      GroupFocusTracker.instance.refresh();
       final task = await _repo.task(widget.taskId);
       final r = await Future.wait([
         _repo.subTasks(task.id),
@@ -97,6 +99,7 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
       await _load();
     } on GroupException catch (e) {
       if (mounted) showMessage(context, e.message);
+      if (e.code == "FOCUS_SESSION_CONFLICT" && mounted) await _load();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -106,10 +109,10 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
   Widget build(BuildContext context) {
     final t = _task;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         title: Text(
           _group?.name ?? 'Group task',
@@ -119,11 +122,13 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
       body: t == null
           ? Center(
               child: _error == null
-                  ? const CircularProgressIndicator(color: AppColors.primary)
+                  ? CircularProgressIndicator(
+                      color: Theme.of(context).colorScheme.primary,
+                    )
                   : EmptyNote(_error!),
             )
           : RefreshIndicator(
-              color: AppColors.primary,
+              color: Theme.of(context).colorScheme.primary,
               onRefresh: _load,
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 32),
@@ -142,8 +147,8 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
           Expanded(
             child: Text(
               t.title,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
@@ -181,7 +186,10 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         child: Text(
           t.description!,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 14,
+          ),
         ),
       ),
     if (_focusHere) _focusCard(),
@@ -204,8 +212,8 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
                   children: [
                     Text(
                       s.title,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 14,
                       ),
                     ),
@@ -216,8 +224,8 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
                         if (s.estimatedMinutes != null)
                           hours(s.estimatedMinutes!),
                       ].where((x) => x.isNotEmpty).join(' · '),
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12,
                       ),
                     ),
@@ -241,11 +249,18 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
   Widget _fact(IconData icon, String text) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 15, color: AppColors.textMuted),
+      Icon(
+        icon,
+        size: 15,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
       const SizedBox(width: 4),
       Text(
         text,
-        style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontSize: 13,
+        ),
       ),
     ],
   );
@@ -253,12 +268,12 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
   Widget _focusCard() => GroupCard(
     child: Row(
       children: [
-        const Icon(Icons.timer, color: AppColors.primary),
+        Icon(Icons.timer, color: Theme.of(context).colorScheme.primary),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             'Timer running${_focus!.subTaskTitle == null ? '' : ' · ${_focus!.subTaskTitle}'}',
-            style: const TextStyle(color: AppColors.textPrimary),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
         ),
         TextButton(
@@ -278,8 +293,8 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
                   'Marked as done.',
                 ),
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: AppColors.onPrimary,
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: Theme.of(context).colorScheme.onPrimary,
           ),
           child: const Text('Done'),
         ),
@@ -316,8 +331,8 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
         icon: Icon(icon, size: 18),
         label: Text(label),
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(color: AppColors.surfaceBorder),
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),
       );
 
@@ -327,7 +342,7 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
   ) async {
     final picked = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: AppColors.cardBackground,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -336,10 +351,15 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
               ListTile(
                 title: Text(
                   statusLabel(s),
-                  style: const TextStyle(color: AppColors.textPrimary),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
                 trailing: s == current
-                    ? const Icon(Icons.check, color: AppColors.primary)
+                    ? Icon(
+                        Icons.check,
+                        color: Theme.of(context).colorScheme.primary,
+                      )
                     : null,
                 onTap: () => Navigator.pop(context, s),
               ),
@@ -362,7 +382,9 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
           ? parts.first.id
           : await showModalBottomSheet<String>(
               context: context,
-              backgroundColor: AppColors.cardBackground,
+              backgroundColor: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerLow,
               builder: (context) => SafeArea(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -371,7 +393,9 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
                       ListTile(
                         title: Text(
                           p.title,
-                          style: const TextStyle(color: AppColors.textPrimary),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
                         onTap: () => Navigator.pop(context, p.id),
                       ),
@@ -397,7 +421,7 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
       final chosen = await showModalBottomSheet<List<SlotSuggestion>>(
         context: context,
         isScrollControlled: true,
-        backgroundColor: AppColors.cardBackground,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
         builder: (_) => SlotSuggestionSheet(result: result),
       );
       if (chosen == null || chosen.isEmpty) return;
@@ -426,7 +450,7 @@ class _GroupTaskScreenState extends State<GroupTaskScreen> {
       final userId = await showModalBottomSheet<String>(
         context: context,
         isScrollControlled: true,
-        backgroundColor: AppColors.cardBackground,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
         builder: (_) =>
             AssigneeSuggestionSheet(result: result, members: _members),
       );
@@ -515,8 +539,8 @@ class _SlotSuggestionSheetState extends State<SlotSuggestionSheet> {
           children: [
             Text(
               r.summary.isEmpty ? 'Suggested times' : r.summary,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
@@ -540,15 +564,15 @@ class _SlotSuggestionSheetState extends State<SlotSuggestionSheet> {
                   for (var i = 0; i < r.slots.length; i++)
                     CheckboxListTile(
                       value: _picked.contains(i),
-                      activeColor: AppColors.primary,
+                      activeColor: Theme.of(context).colorScheme.primary,
                       contentPadding: EdgeInsets.zero,
                       onChanged: (v) => setState(
                         () => v == true ? _picked.add(i) : _picked.remove(i),
                       ),
                       title: Text(
                         '${shortDate(r.slots[i].start)} ${clock(r.slots[i].start)}–${clock(r.slots[i].end)} · ${r.slots[i].title}',
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 14,
                         ),
                       ),
@@ -556,8 +580,10 @@ class _SlotSuggestionSheetState extends State<SlotSuggestionSheet> {
                           ? null
                           : Text(
                               r.slots[i].reason!,
-                              style: const TextStyle(
-                                color: AppColors.textMuted,
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                                 fontSize: 12,
                               ),
                             ),
@@ -574,8 +600,8 @@ class _SlotSuggestionSheetState extends State<SlotSuggestionSheet> {
                         if (_picked.contains(i)) r.slots[i],
                     ]),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.onPrimary,
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
               child: Text('Add ${_picked.length} to my calendar'),
             ),
@@ -607,10 +633,10 @@ class AssigneeSuggestionSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Who should do it?',
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
@@ -622,8 +648,8 @@ class AssigneeSuggestionSheet extends StatelessWidget {
                   result.reasonsSkipped == 'quota'
                       ? 'No AI calls left, so there are no reasons; the order is still right.'
                       : 'The AI is busy, so there are no reasons; the order is still right.',
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
                   ),
                 ),
@@ -642,11 +668,11 @@ class AssigneeSuggestionSheet extends StatelessWidget {
                           : () => Navigator.pop(context, s.userId),
                       leading: CircleAvatar(
                         backgroundColor: s.rank == 1
-                            ? AppColors.primary
-                            : AppColors.surfaceBorder,
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.outlineVariant,
                         foregroundColor: s.rank == 1
-                            ? AppColors.onPrimary
-                            : AppColors.textPrimary,
+                            ? Theme.of(context).colorScheme.onPrimary
+                            : Theme.of(context).colorScheme.onSurface,
                         child: Text('${s.rank}'),
                       ),
                       title: Text(
@@ -658,7 +684,7 @@ class AssigneeSuggestionSheet extends StatelessWidget {
                         style: TextStyle(
                           color: s.busyAtFixedTime
                               ? const Color(0xFFFF6B6B)
-                              : AppColors.textPrimary,
+                              : Theme.of(context).colorScheme.onSurface,
                           fontSize: 14,
                         ),
                       ),
@@ -673,7 +699,7 @@ class AssigneeSuggestionSheet extends StatelessWidget {
                         style: TextStyle(
                           color: s.fits == false
                               ? const Color(0xFFFFB86B)
-                              : AppColors.textMuted,
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),

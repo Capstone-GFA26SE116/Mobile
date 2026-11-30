@@ -1,17 +1,33 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../../../core/services/storage_service.dart';
 import '../data/focus_repository.dart';
 import '../models/focus_models.dart';
 
 class FocusSessionController extends ChangeNotifier {
   static final FocusSessionController _instance =
-      FocusSessionController._internal();
+      FocusSessionController.withDependencies(
+        FocusRepository(),
+        StorageService(),
+      );
+  @visibleForTesting
+  FocusSessionController.withDependencies(
+    this._repository,
+    this._storageService,
+  );
   factory FocusSessionController() => _instance;
-  FocusSessionController._internal();
 
-  final FocusRepository _repository = FocusRepository();
-  final StorageService _storageService = StorageService();
+  final timeouts = ValueNotifier<int>(0);
+  final changes = ValueNotifier<int>(0);
+  void workChanged() => changes.value++;
+  final _elapsedClock = Stopwatch();
+  int _refreshVersion = 0;
+  String? _resolvedSession;
+  String? subTaskTitle;
+  final FocusRepository _repository;
+  final StorageService _storageService;
 
   FocusCurrentResponse? _currentSession;
   FocusCurrentResponse? get currentSession => _currentSession;
@@ -26,7 +42,6 @@ class FocusSessionController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   int _baseElapsedSeconds = 0;
-  DateTime? _localReceivedTime;
   int _elapsedSeconds = 0;
   int get elapsedSeconds => _elapsedSeconds;
 
@@ -59,6 +74,7 @@ class FocusSessionController extends ChangeNotifier {
 
   /// Refreshes active session state from server.
   Future<void> refreshCurrentSession({bool silent = false}) async {
+    final version = ++_refreshVersion;
     if (!silent) {
       _isLoading = true;
       notifyListeners();
@@ -66,29 +82,76 @@ class FocusSessionController extends ChangeNotifier {
 
     try {
       final session = await _repository.getCurrentSession();
+      if (version != _refreshVersion) return;
       if (session != null) {
+        if (_currentSession?.sessionId == session.sessionId &&
+            session.serverTime.isBefore(_currentSession!.serverTime))
+          return;
+        if (_currentSession?.sessionId != session.sessionId)
+          subTaskTitle = null;
         _currentSession = session;
         _isRunning = true;
         _baseElapsedSeconds = session.elapsedSeconds;
-        _localReceivedTime = DateTime.now();
+        _elapsedClock
+          ..reset()
+          ..start();
         _elapsedSeconds = session.elapsedSeconds;
 
         // Restore planned minutes if saved locally
         final savedPlanned = await _storageService.getCustomValue(
-            '$_plannedMinutesStoragePrefix${session.sessionId}');
+          '$_plannedMinutesStoragePrefix${session.sessionId}',
+        );
+        if (version != _refreshVersion) return;
         if (savedPlanned != null && int.tryParse(savedPlanned) != null) {
           _plannedMinutes = int.parse(savedPlanned);
         }
 
         final savedSubTask = await _storageService.getCustomValue(
-            '$_subTaskIdStoragePrefix${session.sessionId}');
-        _subTaskId = savedSubTask ?? session.subTaskId;
+          '$_subTaskIdStoragePrefix${session.sessionId}',
+        );
+        if (version != _refreshVersion) return;
+        if (_resolvedSession != session.sessionId)
+          _subTaskId = session.subTaskId ?? savedSubTask;
+        if (session.subTaskId == null &&
+            _resolvedSession != session.sessionId) {
+          try {
+            final history = await _repository.getTaskSessions(session.taskId);
+            final running = history
+                .where(
+                  (r) =>
+                      r['state'] == 'Running' &&
+                      (r['sessionId'] ?? r['id']) == session.sessionId,
+                )
+                .firstOrNull;
+            if (version != _refreshVersion) return;
+            if (_currentSession?.sessionId == session.sessionId &&
+                running != null) {
+              _subTaskId = running['subTaskId'] as String?;
+              subTaskTitle = null;
+              if (_subTaskId != null) {
+                final title = await _repository.subtaskTitle(
+                  session.taskId,
+                  _subTaskId!,
+                );
+                if (version != _refreshVersion) return;
+                subTaskTitle = title;
+              }
+              _resolvedSession = session.sessionId;
+            }
+          } catch (_) {
+            /* Keep the session usable while history is unavailable. */
+          }
+        }
 
         _startTicker();
       } else {
+        if (_isRunning) timeouts.value++;
         _stopTicker();
         _isRunning = false;
         _currentSession = null;
+        _subTaskId = null;
+        _resolvedSession = null;
+        subTaskTitle = null;
         _elapsedSeconds = 0;
       }
       _errorMessage = null;
@@ -107,9 +170,8 @@ class FocusSessionController extends ChangeNotifier {
   void _startTicker() {
     _tickerTimer?.cancel();
     _tickerTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!_isRunning || _localReceivedTime == null) return;
-      final diff =
-          DateTime.now().difference(_localReceivedTime!).inSeconds;
+      if (!_isRunning) return;
+      final diff = _elapsedClock.elapsed.inSeconds;
       _elapsedSeconds = _baseElapsedSeconds + diff;
       notifyListeners();
     });
@@ -159,6 +221,7 @@ class FocusSessionController extends ChangeNotifier {
       await refreshCurrentSession(silent: true);
       _isLoading = false;
       notifyListeners();
+      workChanged();
       return response;
     } on FocusConflictException catch (e) {
       _isLoading = false;
@@ -166,7 +229,9 @@ class FocusSessionController extends ChangeNotifier {
         _currentSession = e.runningSession;
         _isRunning = true;
         _baseElapsedSeconds = e.runningSession!.elapsedSeconds;
-        _localReceivedTime = DateTime.now();
+        _elapsedClock
+          ..reset()
+          ..start();
         _elapsedSeconds = e.runningSession!.elapsedSeconds;
         _startTicker();
       } else {
@@ -183,7 +248,7 @@ class FocusSessionController extends ChangeNotifier {
   }
 
   /// Stop the active focus session.
-  Future<FocusStopResponse> stopSession({
+  Future<FocusStopResponse?> stopSession({
     required FocusStopReason stopReason,
     String? note,
   }) async {
@@ -196,11 +261,9 @@ class FocusSessionController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      ++_refreshVersion;
       final sessionId = _currentSession!.sessionId;
-      final req = FocusStopRequest(
-        stopReason: stopReason,
-        note: note,
-      );
+      final req = FocusStopRequest(stopReason: stopReason, note: note);
 
       final response = await _repository.stopSession(sessionId, req);
 
@@ -211,12 +274,16 @@ class FocusSessionController extends ChangeNotifier {
 
       // Clean up session storage
       await _storageService.deleteCustomValue(
-          '$_plannedMinutesStoragePrefix$sessionId');
+        '$_plannedMinutesStoragePrefix$sessionId',
+      );
       await _storageService.deleteCustomValue(
-          '$_subTaskIdStoragePrefix$sessionId');
+        '$_subTaskIdStoragePrefix$sessionId',
+      );
 
+      await refreshCurrentSession(silent: true);
       _isLoading = false;
       notifyListeners();
+      workChanged();
       return response;
     } catch (e) {
       _isLoading = false;
@@ -259,4 +326,3 @@ class FocusSessionController extends ChangeNotifier {
     super.dispose();
   }
 }
-

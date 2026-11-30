@@ -44,7 +44,8 @@ class UserProfileModel {
       defaultBufferMinutes: json['defaultBufferMinutes'] as int? ?? 15,
       onboardingCompleted: json['onboardingCompleted'] as bool? ?? false,
       planName: plan ?? 'Free',
-      googleCalendarStatus: json['googleCalendarStatus'] as String? ?? 'NotConnected',
+      googleCalendarStatus:
+          json['googleCalendarStatus'] as String? ?? 'NotConnected',
     );
   }
 }
@@ -56,7 +57,10 @@ class CalendarSlotModel {
   final DateTime start;
   final DateTime end;
   final bool isAllDay;
-  final String? status; // "Proposed", "Approved", "Done", "Skipped", "Cancelled"
+  final DateTime? taskDeadline;
+  final String? taskStatus;
+  final String?
+  status; // "Proposed", "Approved", "Done", "Skipped", "Cancelled"
   final String? taskId;
   final String? groupTaskId;
   final String? groupSubTaskId;
@@ -81,6 +85,8 @@ class CalendarSlotModel {
     required this.end,
     required this.isAllDay,
     this.status,
+    this.taskStatus,
+    this.taskDeadline,
     this.taskId,
     this.groupTaskId,
     this.groupSubTaskId,
@@ -103,10 +109,17 @@ class CalendarSlotModel {
       id: json['id'] as String? ?? '',
       source: json['source'] as String? ?? 'Slot',
       title: json['title'] as String? ?? '',
-      start: DateTime.tryParse(json['start'] as String? ?? '')?.toLocal() ?? DateTime.now(),
-      end: DateTime.tryParse(json['end'] as String? ?? '')?.toLocal() ?? DateTime.now().add(const Duration(hours: 1)),
+      start:
+          DateTime.tryParse(json['start'] as String? ?? '')?.toLocal() ??
+          DateTime.now(),
+      end:
+          DateTime.tryParse(json['end'] as String? ?? '')?.toLocal() ??
+          DateTime.now().add(const Duration(hours: 1)),
+      taskDeadline: DateTime.tryParse(json['taskDeadline'] as String? ?? '')
+          ?.toLocal(),
       isAllDay: json['isAllDay'] as bool? ?? false,
       status: json['status'] as String?,
+      taskStatus: json['taskStatus'] as String?,
       groupTaskId: json['groupTaskId'] as String?,
       groupSubTaskId: json['groupSubTaskId'] as String?,
       groupName: json['groupName'] as String?,
@@ -134,6 +147,7 @@ class FocusSlotTag {
 }
 
 class FocusSlotItem {
+  final bool canStart;
   final String id;
   final String? taskId;
   final String? groupTaskId;
@@ -152,6 +166,7 @@ class FocusSlotItem {
   final int nowMs;
 
   const FocusSlotItem({
+    this.canStart = true,
     required this.id,
     this.taskId,
     this.groupTaskId,
@@ -170,6 +185,13 @@ class FocusSlotItem {
     required this.nowMs,
   });
 
+  bool isDueAt(int timestamp) =>
+      canStart &&
+      (taskId?.isNotEmpty == true || groupTaskId?.isNotEmpty == true) &&
+      startMs <= timestamp &&
+      timestamp < endMs &&
+      ['next', 'upcoming', 'running'].contains(status);
+
   FocusSlotItem copyWith({
     String? status,
     int? nowMs,
@@ -177,6 +199,7 @@ class FocusSlotItem {
     String? subTaskId,
   }) {
     return FocusSlotItem(
+      canStart: canStart,
       id: id,
       groupTaskId: groupTaskId,
       groupSubTaskId: groupSubTaskId,
@@ -196,4 +219,3 @@ class FocusSlotItem {
     );
   }
 }
-

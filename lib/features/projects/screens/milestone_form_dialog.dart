@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../data/project_repository.dart';
 import '../models/project_models.dart';
@@ -105,7 +106,9 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
     if (!_formKey.currentState!.validate()) return;
 
     final name = _nameController.text.trim();
-    final order = int.tryParse(_orderIndexController.text.trim()) ?? widget.defaultOrderIndex;
+    final order =
+        int.tryParse(_orderIndexController.text.trim()) ??
+        widget.defaultOrderIndex;
     final revision = int.tryParse(_revisionCountController.text.trim()) ?? 0;
     final dueIso = _dueDate != null ? _formatDateForApi(_dueDate!) : null;
 
@@ -122,7 +125,10 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
           revisionCount: revision,
         );
 
-        final updated = await _repository.updateMilestone(widget.milestone!.id, req);
+        final updated = await _repository.updateMilestone(
+          widget.milestone!.id,
+          req,
+        );
         if (mounted) {
           Navigator.pop(context, updated);
         }
@@ -136,7 +142,10 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
           revisionCount: revision,
         );
 
-        final created = await _repository.createMilestone(widget.projectId, req);
+        final created = await _repository.createMilestone(
+          widget.projectId,
+          req,
+        );
         if (mounted) {
           Navigator.pop(context, created);
         }
@@ -156,13 +165,8 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: AppColors.surface,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.surfaceBorder, width: 1),
-      ),
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: SingleChildScrollView(
@@ -173,63 +177,27 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: AppColors.primary,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              isEditMode ? 'MILESTONE SETTINGS' : 'NEW MILESTONE',
-                              style: const TextStyle(
-                                color: AppColors.primary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.2,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          isEditMode ? 'Edit Milestone' : 'Create Milestone',
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 19,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                    Expanded(
+                      child: Text(
+                        isEditMode ? 'Edit milestone' : 'Create milestone',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: AppColors.textMuted, size: 20),
+                      tooltip: 'Close',
                       onPressed: () => Navigator.pop(context),
-                      splashRadius: 20,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                      icon: const Icon(Icons.close),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
-
+                const SizedBox(height: 12),
                 // 1. Milestone Name *
-                const Text(
+                Text(
                   'Milestone name *',
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -237,24 +205,42 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _nameController,
-                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 14,
+                  ),
                   decoration: InputDecoration(
                     hintText: 'e.g. Phase 1 — Planning & Architecture',
-                    hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+                    hintStyle: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
                     filled: true,
-                    fillColor: AppColors.cardBackground,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    fillColor: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerLow,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.surfaceBorder),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.surfaceBorder),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 1.5,
+                      ),
                     ),
                   ),
                   validator: (val) {
@@ -273,10 +259,10 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Order index *',
                             style: TextStyle(
-                              color: AppColors.textPrimary,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -285,19 +271,35 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                           TextFormField(
                             controller: _orderIndexController,
                             keyboardType: TextInputType.number,
-                            style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontSize: 14,
+                            ),
                             decoration: InputDecoration(
                               hintText: '1',
                               filled: true,
-                              fillColor: AppColors.cardBackground,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              fillColor: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerLow,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(color: AppColors.surfaceBorder),
+                                borderSide: BorderSide(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
+                                ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(color: AppColors.surfaceBorder),
+                                borderSide: BorderSide(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
+                                ),
                               ),
                             ),
                             validator: (val) {
@@ -319,10 +321,10 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Revision count',
                             style: TextStyle(
-                              color: AppColors.textPrimary,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -331,19 +333,35 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                           TextFormField(
                             controller: _revisionCountController,
                             keyboardType: TextInputType.number,
-                            style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontSize: 14,
+                            ),
                             decoration: InputDecoration(
                               hintText: '0',
                               filled: true,
-                              fillColor: AppColors.cardBackground,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              fillColor: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerLow,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(color: AppColors.surfaceBorder),
+                                borderSide: BorderSide(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
+                                ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(color: AppColors.surfaceBorder),
+                                borderSide: BorderSide(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
+                                ),
                               ),
                             ),
                           ),
@@ -358,10 +376,10 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Due date (optional)',
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -369,9 +387,12 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                     if (_dueDate != null)
                       InkWell(
                         onTap: () => setState(() => _dueDate = null),
-                        child: const Text(
+                        child: Text(
                           'Clear date',
-                          style: TextStyle(color: AppColors.danger, fontSize: 12),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                   ],
@@ -381,11 +402,16 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                   onTap: _pickDueDate,
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
-                      color: AppColors.cardBackground,
+                      color: Theme.of(context).colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -393,67 +419,96 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                         Text(
                           _formatDateDisplay(_dueDate),
                           style: TextStyle(
-                            color: _dueDate != null ? AppColors.textPrimary : AppColors.textMuted,
+                            color: _dueDate != null
+                                ? Theme.of(context).colorScheme.onSurface
+                                : Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                             fontSize: 13,
                           ),
                         ),
-                        const Icon(Icons.calendar_month, size: 16, color: AppColors.textMuted),
+                        Icon(
+                          Icons.calendar_month,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
 
-                // 4. Status
-                const Text(
-                  'Status',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardBackground,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.surfaceBorder),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _selectedStatus,
-                      isExpanded: true,
-                      dropdownColor: AppColors.surface,
-                      icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textMuted),
-                      items: _statusOptions.map((st) {
-                        return DropdownMenuItem<String>(
-                          value: st,
-                          child: Text(
-                            st,
-                            style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) setState(() => _selectedStatus = val);
-                      },
+                ExpansionTile(
+                  title: const Text('More options'),
+                  children: [
+                    // 4. Status
+                    Text(
+                      'Status',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _selectedStatus,
+                          isExpanded: true,
+                          dropdownColor: Theme.of(context).colorScheme.surface,
+                          icon: Icon(
+                            Icons.keyboard_arrow_down,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                          items: _statusOptions.map((st) {
+                            return DropdownMenuItem<String>(
+                              value: st,
+                              child: Text(
+                                st,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null)
+                              setState(() => _selectedStatus = val);
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
                 ),
-                const SizedBox(height: 24),
-
                 // Actions: Cancel & Submit
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
-                      onPressed: _isSubmitting ? null : () => Navigator.pop(context),
-                      child: const Text(
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.pop(context),
+                      child: Text(
                         'Cancel',
                         style: TextStyle(
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -463,32 +518,45 @@ class _MilestoneFormDialogState extends State<MilestoneFormDialog> {
                     ElevatedButton(
                       onPressed: _isSubmitting ? null : _handleSubmit,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.onPrimary,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context)
+                            .colorScheme
+                            .onPrimary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         elevation: 0,
                       ),
                       child: _isSubmitting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppColors.onPrimary,
+                                color: Theme.of(context).colorScheme.onPrimary,
                               ),
                             )
                           : Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  isEditMode ? Icons.check : Icons.flag_outlined,
+                                  isEditMode
+                                      ? Icons.check
+                                      : Icons.flag_outlined,
                                   size: 16,
-                                  color: AppColors.onPrimary,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimary,
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  isEditMode ? 'Save milestone' : 'Create milestone',
+                                  isEditMode
+                                      ? 'Save milestone'
+                                      : 'Create milestone',
                                   style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,

@@ -143,23 +143,32 @@ class GroupRepository {
   );
 
   Future<String> startFocus(String taskId, {String? subTaskId}) =>
-      _call(() async {
-        final r = await _backend.post<dynamic>(
-          '/api/group-tasks/$taskId/focus/start',
-          data: {'subTaskId': subTaskId, 'scheduleSlotId': null},
-        );
-        return (r.data as Map<String, dynamic>)['sessionId'] as String;
-      });
-
-  Future<void> stopFocus(String sessionId, {required bool completed}) => _call(
-    () => _backend.post<dynamic>(
-      '/api/group-focus/$sessionId/stop',
+      startSlotFocus(taskId, subTaskId: subTaskId);
+  Future<String> startSlotFocus(
+    String taskId, {
+    String? subTaskId,
+    String? scheduleSlotId,
+  }) => _call(() async {
+    final r = await _backend.post(
+      '/api/group-tasks/$taskId/focus/start',
       data: {
-        'stopReason': completed ? 'Completed' : 'Interrupted',
-        'note': null,
+        if (subTaskId != null) 'subTaskId': subTaskId,
+        if (scheduleSlotId != null) 'scheduleSlotId': scheduleSlotId,
       },
-    ),
-  );
+    );
+    return r.data['sessionId'] as String;
+  });
+  Future<void> stopFocus(String sessionId, {required bool completed}) =>
+      _call(() async {
+        try {
+          await _backend.post(
+            '/api/group-focus/$sessionId/stop',
+            data: {'stopReason': completed ? 'Completed' : 'Interrupted'},
+          );
+        } on DioException catch (e) {
+          if (e.response?.statusCode != 409) rethrow;
+        }
+      });
 
   /// FR-25: saves the chosen suggestions one by one. Returns how many were saved; a time
   /// taken meanwhile (409 SLOT_OVERLAP) is skipped.

@@ -26,13 +26,28 @@ void main() {
     expect(theme.scaffoldBackgroundColor, Colors.white);
     expect(theme.colorScheme.primary, AppColors.primary);
 
-    final signUp = find.text('Sign Up');
-    await tester.ensureVisible(signUp);
-    await tester.pumpAndSettle();
-    await tester.tap(signUp);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Create an account'), findsOneWidget);
+    expect(find.text('Continue with Google').hitTestable(), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Sign Up'), findsNothing);
     expect(tester.takeException(), isNull);
+
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final size in [
+      const Size(320, 480),
+      const Size(390, 844),
+      const Size(640, 320),
+    ]) {
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpAndSettle();
+      final button = find.text('Continue with Google');
+      expect(button.hitTestable(), findsOneWidget);
+      expect(find.byType(Scrollable), findsNothing);
+      final before = tester.getCenter(button);
+      await tester.dragFrom(size.center(Offset.zero), const Offset(0, -100));
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(button), before);
+      expect(tester.takeException(), isNull);
+    }
   });
 }

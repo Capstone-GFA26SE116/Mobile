@@ -165,15 +165,36 @@ class CopilotRepository {
     return null;
   }
 
+  Future<Map<String, dynamic>> applyAndSchedule(
+    String conversationId,
+    String messageId,
+    String language, {
+    List<Map<String, dynamic>>? milestones,
+  }) async {
+    final response = await _aiDio.post(
+      '/chat/conversations/$conversationId/apply-and-schedule',
+      data: {
+        'message_id': messageId,
+        'language': language,
+        if (milestones != null) 'milestones': milestones,
+      },
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
   /// Apply Draft: POST /chat/conversations/{conversation_id}/apply
   Future<bool> applyProjectDraft(
     String conversationId,
-    String messageId,
-  ) async {
+    String messageId, {
+    List<Map<String, dynamic>>? milestones,
+  }) async {
     try {
       final response = await _aiDio.post(
         ApiEndpoints.aiConversationApply(conversationId),
-        data: {'message_id': messageId},
+        data: {
+          'message_id': messageId,
+          if (milestones != null) 'milestones': milestones,
+        },
       );
       if (response.statusCode == 200 || response.statusCode == 201) {
         return true;

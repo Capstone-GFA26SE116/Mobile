@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../data/schedule_repository.dart';
 import '../models/schedule_models.dart';
 
@@ -58,7 +57,7 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
       child: FractionallySizedBox(
         heightFactor: .8,
         child: Material(
-          color: AppColors.surface,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -109,7 +108,9 @@ class _AiProposalSheetState extends State<AiProposalSheet> {
                 if (_error != null)
                   Text(
                     _error!,
-                    style: const TextStyle(color: AppColors.danger),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 FilledButton(
                   onPressed:

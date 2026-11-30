@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../schedule/data/reshuffle_repository.dart';
 import '../data/assistant_repository.dart';
 import '../logic/assistant_controller.dart';
@@ -194,10 +193,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
         title: const Text(
           'AI Assistant',
@@ -243,26 +242,32 @@ class _AssistantScreenState extends State<AssistantScreen> {
       child: Column(
         children: [
           if (_assistant.phase == AssistantPhase.listening && heard.isEmpty)
-            const Text(
+            Text(
               'Listening…',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 15),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 15,
+              ),
             )
           else if (heard.isNotEmpty)
             Text(
               '“$heard”',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 15,
                 fontStyle: FontStyle.italic,
               ),
             ),
           if (_assistant.phase == AssistantPhase.thinking)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(
                 'Đang tìm câu trả lời…',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 13,
+                ),
               ),
             ),
           if (reply != null)
@@ -273,8 +278,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     ? '$reply\n(${AssistantVoice.noVietnameseVoice})'
                     : reply,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 15,
                 ),
               ),
@@ -321,18 +326,18 @@ class _AssistantScreenState extends State<AssistantScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: !_avatarReady
-                    ? AppColors.surfaceRaised
+                    ? Theme.of(context).colorScheme.surfaceContainerHigh
                     : active
-                        ? AppColors.primary
-                        : AppColors.primaryTint,
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.primaryContainer,
               ),
               child: Icon(
                 Icons.mic,
                 color: !_avatarReady
-                    ? AppColors.textMuted
+                    ? Theme.of(context).colorScheme.onSurfaceVariant
                     : active
-                        ? AppColors.onPrimary
-                        : AppColors.primary,
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : Theme.of(context).colorScheme.primary,
                 size: 36,
               ),
             ),
@@ -340,8 +345,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
           const SizedBox(height: 6),
           Text(
             active ? 'Release to send' : 'Hold to speak',
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12,
             ),
           ),

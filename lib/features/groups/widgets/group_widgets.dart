@@ -29,9 +29,9 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (status) {
-      'Done' => AppColors.primary,
+      'Done' => Theme.of(context).colorScheme.primary,
       'InProgress' => const Color(0xFF5AA9FF),
-      'Skipped' => AppColors.textMuted,
+      'Skipped' => Theme.of(context).colorScheme.onSurfaceVariant,
       _ => const Color(0xFFFFB86B),
     };
     return Container(

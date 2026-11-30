@@ -1,4 +1,7 @@
+import 'client_form_dialog.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../data/project_repository.dart';
 import '../models/project_models.dart';
@@ -35,7 +38,8 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
     _nameController = TextEditingController(text: p?.name ?? '');
     _descriptionController = TextEditingController(text: p?.description ?? '');
     _startDate = p?.parsedStartDate ?? DateTime.now();
-    _deadline = p?.parsedDeadline ?? DateTime.now().add(const Duration(days: 7));
+    _deadline =
+        p?.parsedDeadline ?? DateTime.now().add(const Duration(days: 7));
     _selectedClientId = p?.clientId;
 
     _loadClients();
@@ -103,95 +107,12 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
   }
 
   Future<void> _showQuickNewClientDialog() async {
-    final nameCtrl = TextEditingController();
-    final emailCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-
-    final created = await showDialog<ClientModel>(
+    final created = await showModalBottomSheet<ClientModel>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.surfaceBorder),
-        ),
-        title: const Text(
-          'Quick Add Client',
-          style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              autofocus: true,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(
-                labelText: 'Client name *',
-                labelStyle: TextStyle(color: AppColors.textSecondary),
-                hintText: 'e.g. Acme Corp, FinTech Ltd',
-                hintStyle: TextStyle(color: AppColors.textMuted),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(
-                labelText: 'Contact email (optional)',
-                labelStyle: TextStyle(color: AppColors.textSecondary),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: phoneCtrl,
-              keyboardType: TextInputType.phone,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(
-                labelText: 'Phone (optional)',
-                labelStyle: TextStyle(color: AppColors.textSecondary),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final name = nameCtrl.text.trim();
-              if (name.isEmpty) return;
-              try {
-                final newClient = await _repository.createClient(
-                  name,
-                  emailCtrl.text.trim().isEmpty ? null : emailCtrl.text.trim(),
-                  phoneCtrl.text.trim().isEmpty ? null : phoneCtrl.text.trim(),
-                );
-                if (ctx.mounted) Navigator.pop(ctx, newClient);
-              } catch (e) {
-                if (ctx.mounted) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(
-                      content: Text(e.toString().replaceAll('Exception: ', '')),
-                      backgroundColor: AppColors.danger,
-                    ),
-                  );
-                }
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.onPrimary,
-            ),
-            child: const Text('Save client'),
-          ),
-        ],
-      ),
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => const ClientFormDialog(),
     );
-
     if (created != null && mounted) {
       setState(() {
         _clients.insert(0, created);
@@ -205,21 +126,30 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
 
     if (_startDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a start date.'), backgroundColor: AppColors.danger),
+        const SnackBar(
+          content: Text('Please select a start date.'),
+          backgroundColor: AppColors.danger,
+        ),
       );
       return;
     }
 
     if (_deadline == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a deadline.'), backgroundColor: AppColors.danger),
+        const SnackBar(
+          content: Text('Please select a deadline.'),
+          backgroundColor: AppColors.danger,
+        ),
       );
       return;
     }
 
     if (_deadline!.isBefore(_startDate!)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Deadline must be on or after start date.'), backgroundColor: AppColors.danger),
+        const SnackBar(
+          content: Text('Deadline must be on or after start date.'),
+          backgroundColor: AppColors.danger,
+        ),
       );
       return;
     }
@@ -241,7 +171,10 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
           clientId: _selectedClientId,
         );
 
-        final updated = await _repository.updateProject(widget.project!.id, req);
+        final updated = await _repository.updateProject(
+          widget.project!.id,
+          req,
+        );
         if (mounted) {
           Navigator.pop(context, updated);
         }
@@ -275,13 +208,8 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: AppColors.surface,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.surfaceBorder, width: 1),
-      ),
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 500),
         child: SingleChildScrollView(
@@ -292,63 +220,27 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header eyebrow & close button
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: AppColors.primary,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              isEditMode ? 'PROJECT SETTINGS' : 'INITIALIZE NEW WORKSPACE',
-                              style: const TextStyle(
-                                color: AppColors.primary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.2,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          isEditMode ? 'Edit Project & Objectives' : 'Create Project & Activate AI',
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 19,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                    Expanded(
+                      child: Text(
+                        isEditMode ? 'Edit project' : 'Create project',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: AppColors.textMuted, size: 20),
+                      tooltip: 'Close',
                       onPressed: () => Navigator.pop(context),
-                      splashRadius: 20,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                      icon: const Icon(Icons.close),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
-
+                const SizedBox(height: 12),
                 // Field 1: Project Name *
-                const Text(
+                Text(
                   'Project name *',
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -356,24 +248,43 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _nameController,
-                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 14,
+                  ),
                   decoration: InputDecoration(
-                    hintText: 'e.g. AI Copilot Workflow, Redesign B2B Portal...',
-                    hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+                    hintText:
+                        'e.g. AI Copilot Workflow, Redesign B2B Portal...',
+                    hintStyle: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
                     filled: true,
-                    fillColor: AppColors.cardBackground,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    fillColor: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerLow,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.surfaceBorder),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.surfaceBorder),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 1.5,
+                      ),
                     ),
                   ),
                   validator: (val) {
@@ -389,10 +300,10 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Client (optional)',
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -400,16 +311,23 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                     InkWell(
                       onTap: _showQuickNewClientDialog,
                       borderRadius: BorderRadius.circular(6),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         child: Row(
                           children: [
-                            Icon(Icons.add, size: 14, color: AppColors.primary),
+                            Icon(
+                              Icons.add,
+                              size: 14,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                             SizedBox(width: 4),
                             Text(
                               'New client',
                               style: TextStyle(
-                                color: AppColors.primary,
+                                color: Theme.of(context).colorScheme.primary,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -424,26 +342,39 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: AppColors.cardBackground,
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.surfaceBorder),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String?>(
                       value: _selectedClientId,
                       isExpanded: true,
-                      dropdownColor: AppColors.surface,
-                      icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textMuted),
-                      hint: const Text(
+                      dropdownColor: Theme.of(context).colorScheme.surface,
+                      icon: Icon(
+                        Icons.keyboard_arrow_down,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      hint: Text(
                         '— None / Internal —',
-                        style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
                       ),
                       items: [
-                        const DropdownMenuItem<String?>(
+                        DropdownMenuItem<String?>(
                           value: null,
                           child: Text(
                             '— None / Internal —',
-                            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                         ..._clients.map((c) {
@@ -451,7 +382,10 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                             value: c.id,
                             child: Text(
                               c.name,
-                              style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontSize: 13,
+                              ),
                             ),
                           );
                         }),
@@ -464,9 +398,12 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                 ),
                 const SizedBox(height: 6),
                 if (_clients.isEmpty && !_isLoadingClients)
-                  const Text(
+                  Text(
                     'No clients yet. Click New client above to add one quickly.',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
                   ),
                 const SizedBox(height: 18),
 
@@ -477,10 +414,10 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Start date *',
                             style: TextStyle(
-                              color: AppColors.textPrimary,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -490,25 +427,45 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                             onTap: () => _pickDate(true),
                             borderRadius: BorderRadius.circular(10),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 12,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.cardBackground,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerLow,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.surfaceBorder),
+                                border: Border.all(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
+                                ),
                               ),
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
                                     _formatDateDisplay(_startDate),
                                     style: TextStyle(
                                       color: _startDate != null
-                                          ? AppColors.textPrimary
-                                          : AppColors.textMuted,
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .onSurface
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
                                       fontSize: 13,
                                     ),
                                   ),
-                                  const Icon(Icons.calendar_month, size: 16, color: AppColors.textMuted),
+                                  Icon(
+                                    Icons.calendar_month,
+                                    size: 16,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
                                 ],
                               ),
                             ),
@@ -521,10 +478,10 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Deadline *',
                             style: TextStyle(
-                              color: AppColors.textPrimary,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -534,25 +491,45 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                             onTap: () => _pickDate(false),
                             borderRadius: BorderRadius.circular(10),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 12,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.cardBackground,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerLow,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.surfaceBorder),
+                                border: Border.all(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
+                                ),
                               ),
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
                                     _formatDateDisplay(_deadline),
                                     style: TextStyle(
                                       color: _deadline != null
-                                          ? AppColors.textPrimary
-                                          : AppColors.textMuted,
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .onSurface
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
                                       fontSize: 13,
                                     ),
                                   ),
-                                  const Icon(Icons.calendar_month, size: 16, color: AppColors.textMuted),
+                                  Icon(
+                                    Icons.calendar_month,
+                                    size: 16,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
                                 ],
                               ),
                             ),
@@ -564,53 +541,73 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                 ),
                 const SizedBox(height: 18),
 
-                // Field 5: Core scope & objectives
-                const Text(
-                  'Core scope & objectives',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
+                ExpansionTile(
+                  title: const Text('More options'),
+                  children: [
+                    // Field 5: Core scope & objectives
+                    Text(
+                      'Core scope & objectives',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _descriptionController,
+                      maxLines: 3,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 13,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Enter your macro goal. AI will use this to auto-decompose into 45-90 min Deep Work sessions...',
+                        hintStyle: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
+                        filled: true,
+                        fillColor: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerLow,
+                        contentPadding: const EdgeInsets.all(12),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(
+                            color: Theme.of(context).colorScheme.primary,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                TextFormField(
-                  controller: _descriptionController,
-                  maxLines: 3,
-                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText:
-                        'Enter your macro goal. AI will use this to auto-decompose into 45-90 min Deep Work sessions...',
-                    hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-                    filled: true,
-                    fillColor: AppColors.cardBackground,
-                    contentPadding: const EdgeInsets.all(12),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.surfaceBorder),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.surfaceBorder),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
                 // Action buttons: Cancel & Submit
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
-                      onPressed: _isSubmitting ? null : () => Navigator.pop(context),
-                      child: const Text(
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.pop(context),
+                      child: Text(
                         'Cancel',
                         style: TextStyle(
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -620,32 +617,45 @@ class _ProjectFormDialogState extends State<ProjectFormDialog> {
                     ElevatedButton(
                       onPressed: _isSubmitting ? null : _handleSubmit,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.onPrimary,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context)
+                            .colorScheme
+                            .onPrimary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         elevation: 0,
                       ),
                       child: _isSubmitting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppColors.onPrimary,
+                                color: Theme.of(context).colorScheme.onPrimary,
                               ),
                             )
                           : Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  isEditMode ? Icons.check : Icons.check_circle_outline,
+                                  isEditMode
+                                      ? Icons.check
+                                      : Icons.check_circle_outline,
                                   size: 16,
-                                  color: AppColors.onPrimary,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimary,
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  isEditMode ? 'Save changes' : 'Create project',
+                                  isEditMode
+                                      ? 'Save changes'
+                                      : 'Create project',
                                   style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../focus/logic/focus_session_controller.dart';
 import '../../focus/screens/focus_screen.dart';
@@ -52,36 +53,47 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+          icon: Icon(
+            Icons.arrow_back,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Notifications',
           style: TextStyle(
-            color: AppColors.textPrimary,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.done_all, color: AppColors.primary, size: 22),
+            icon: Icon(
+              Icons.done_all,
+              color: Theme.of(context).colorScheme.primary,
+              size: 22,
+            ),
             tooltip: 'Mark all as read',
             onPressed: () async {
               await _controller.markAllAsRead();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     content: Text(
                       'All notifications marked as read.',
-                      style: TextStyle(color: AppColors.textPrimary),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
                     ),
-                    backgroundColor: AppColors.primaryTint,
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
                   ),
                 );
               }
@@ -91,9 +103,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: AppColors.surfaceBorder, width: 1),
+                bottom: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                  width: 1,
+                ),
               ),
             ),
             child: Row(
@@ -117,21 +132,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               : _controller.notifications;
 
           if (_controller.isLoading && items.isEmpty) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+            return Center(
+              child: CircularProgressIndicator(
+                color: Theme.of(context).colorScheme.primary,
+              ),
             );
           }
 
           if (items.isEmpty) {
             return RefreshIndicator(
-              color: AppColors.primary,
-              backgroundColor: AppColors.surface,
+              color: Theme.of(context).colorScheme.primary,
+              backgroundColor: Theme.of(context).colorScheme.surface,
               onRefresh: () => _controller.fetchNotifications(),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
-                  SizedBox(
-                      height: MediaQuery.of(context).size.height * 0.25),
+                  SizedBox(height: MediaQuery.of(context).size.height * 0.25),
                   Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -140,29 +156,40 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           width: 64,
                           height: 64,
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: Theme.of(context).colorScheme.surface,
                             shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.surfaceBorder),
+                            border: Border.all(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant,
+                            ),
                           ),
-                          child: const Icon(Icons.notifications_off_outlined,
-                              size: 28, color: AppColors.textMuted),
+                          child: Icon(
+                            Icons.notifications_off_outlined,
+                            size: 28,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         Text(
                           _selectedTab == 1
                               ? 'No unread notifications'
                               : 'No notifications yet',
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Reminders and schedule alerts will appear here.',
                           style: TextStyle(
-                            color: AppColors.textMuted,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                             fontSize: 13,
                           ),
                         ),
@@ -175,14 +202,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           }
 
           return RefreshIndicator(
-            color: AppColors.primary,
-            backgroundColor: AppColors.surface,
+            color: Theme.of(context).colorScheme.primary,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             onRefresh: () => _controller.fetchNotifications(),
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(vertical: 12),
               itemCount: items.length,
-              separatorBuilder: (_, __) => const Divider(
-                color: AppColors.surfaceBorder,
+              separatorBuilder: (_, __) => Divider(
+                color: Theme.of(context).colorScheme.outlineVariant,
                 height: 1,
               ),
               itemBuilder: (context, index) {
@@ -211,7 +238,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: isSelected ? AppColors.primary : Colors.transparent,
+                color: isSelected
+                    ? Theme.of(context).colorScheme.primary
+                    : Colors.transparent,
                 width: 2,
               ),
             ),
@@ -223,26 +252,27 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 title,
                 style: TextStyle(
                   color: isSelected
-                      ? AppColors.textPrimary
-                      : AppColors.textMuted,
+                      ? Theme.of(context).colorScheme.onSurface
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 13,
-                  fontWeight:
-                      isSelected ? FontWeight.bold : FontWeight.w500,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 ),
               ),
               if (badgeCount > 0) ...[
                 const SizedBox(width: 6),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1,
+                  ),
                   decoration: BoxDecoration(
-                    color: AppColors.primary,
+                    color: Theme.of(context).colorScheme.primary,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     badgeCount > 99 ? '99+' : badgeCount.toString(),
-                    style: const TextStyle(
-                      color: AppColors.background,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.surface,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                     ),
@@ -257,22 +287,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Widget _buildNotificationCard(NotificationItem item) {
-    final isMissed = item.type == 'MissedSlot' ||
+    final isMissed =
+        item.type == 'MissedSlot' ||
         item.title.toLowerCase().contains('bỏ lỡ') ||
         item.title.toLowerCase().contains('missed');
-    final isPrompt = item.title.toLowerCase().contains('đến giờ') ||
+    final isPrompt =
+        item.title.toLowerCase().contains('đến giờ') ||
         item.title.toLowerCase().contains('start') ||
         item.title.toLowerCase().contains('bắt đầu');
 
     final iconColor = isMissed
-        ? AppColors.danger
-        : (isPrompt ? AppColors.primary : AppColors.toneMeeting);
+        ? Theme.of(context).colorScheme.error
+        : (isPrompt
+              ? Theme.of(context).colorScheme.primary
+              : AppColors.toneMeeting);
     final iconData = isMissed
         ? Icons.alarm_off
         : (isPrompt ? Icons.play_circle_outline : Icons.notifications_none);
 
     return Material(
-      color: item.isRead ? Colors.transparent : AppColors.cardBackground,
+      color: item.isRead
+          ? Colors.transparent
+          : Theme.of(context).colorScheme.surfaceContainerLow,
       child: InkWell(
         onTap: () {
           if (!item.isRead) {
@@ -309,7 +345,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           child: Text(
                             item.title,
                             style: TextStyle(
-                              color: AppColors.textPrimary,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 14,
                               fontWeight: item.isRead
                                   ? FontWeight.w500
@@ -320,8 +356,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         const SizedBox(width: 8),
                         Text(
                           _formatRelativeTime(item.sentAt),
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                             fontSize: 11,
                           ),
                         ),
@@ -330,22 +368,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     const SizedBox(height: 4),
                     Text(
                       item.message,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 13,
                         height: 1.4,
                       ),
                     ),
 
-                    if (isPrompt || item.scheduleSlotId != null || item.groupTaskId != null) ...[
+                    if (isPrompt ||
+                        item.scheduleSlotId != null ||
+                        item.groupTaskId != null) ...[
                       const SizedBox(height: 10),
                       ElevatedButton.icon(
                         onPressed: () => _openWork(item),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: AppColors.background,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .surface,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           minimumSize: Size.zero,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
@@ -354,7 +400,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ),
                         icon: const Icon(Icons.arrow_forward, size: 16),
                         label: Text(
-                          item.groupTaskId != null ? 'View group work' : FocusSessionController().isRunning ? 'Open timer' : 'View schedule',
+                          item.groupTaskId != null
+                              ? 'View group work'
+                              : FocusSessionController().isRunning
+                              ? 'Open timer'
+                              : 'View schedule',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -372,8 +422,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   width: 8,
                   height: 8,
                   margin: const EdgeInsets.only(top: 6),
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -385,4 +435,3 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 }
-

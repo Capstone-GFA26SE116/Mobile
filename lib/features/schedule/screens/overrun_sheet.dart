@@ -77,10 +77,12 @@ class _OverrunSheetState extends State<OverrunSheet> {
     final plan = _plan;
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: AppColors.surfaceBorder)),
+        border: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
       ),
       child: SafeArea(
         // Scrolls on short screens so the buttons stay reachable.
@@ -89,10 +91,10 @@ class _OverrunSheetState extends State<OverrunSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Need more time?',
                 style: TextStyle(
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
                 ),
@@ -100,8 +102,8 @@ class _OverrunSheetState extends State<OverrunSheet> {
               const SizedBox(height: 4),
               Text(
                 widget.slotTitle,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 13,
                 ),
                 maxLines: 1,
@@ -118,14 +120,18 @@ class _OverrunSheetState extends State<OverrunSheet> {
                       selected: _minutes == m,
                       onSelected: _busy ? null : (_) => _propose(m),
                       selectedColor: _accent.withValues(alpha: 0.2),
-                      backgroundColor: AppColors.cardBackground,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerLow,
                       labelStyle: TextStyle(
-                        color: _minutes == m ? _accent : AppColors.textPrimary,
+                        color: _minutes == m
+                            ? _accent
+                            : Theme.of(context).colorScheme.onSurface,
                       ),
                       side: BorderSide(
                         color: _minutes == m
                             ? _accent
-                            : AppColors.surfaceBorder,
+                            : Theme.of(context).colorScheme.outlineVariant,
                       ),
                     ),
                 ],
@@ -144,7 +150,10 @@ class _OverrunSheetState extends State<OverrunSheet> {
               else if (_error != null)
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontSize: 13,
+                  ),
                 )
               else if (plan != null)
                 _ProposalView(plan: plan),
@@ -154,15 +163,19 @@ class _OverrunSheetState extends State<OverrunSheet> {
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.surfaceBorder),
+                        side: BorderSide(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                       onPressed: _busy
                           ? null
                           : () => Navigator.pop(context, false),
-                      child: const Text(
+                      child: Text(
                         'Cancel',
-                        style: TextStyle(color: AppColors.textPrimary),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                       ),
                     ),
                   ),
@@ -172,7 +185,9 @@ class _OverrunSheetState extends State<OverrunSheet> {
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _accent,
-                        foregroundColor: AppColors.onPrimary,
+                        foregroundColor: Theme.of(context)
+                            .colorScheme
+                            .onPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                       onPressed: plan == null || _busy
@@ -208,13 +223,13 @@ class _ProposalView extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppColors.cardBackground,
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(
             plan.summary,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 13,
               height: 1.4,
             ),
@@ -234,7 +249,7 @@ class _ProposalView extends StatelessWidget {
           _line(
             Icons.warning_amber_rounded,
             '$title: not moved, it would miss its deadline',
-            color: AppColors.warning,
+            color: Theme.of(context).colorScheme.tertiary,
           ),
       ],
     );

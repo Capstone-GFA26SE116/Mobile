@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+
 import '../data/project_repository.dart';
 import '../models/project_models.dart';
 
@@ -83,7 +83,7 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: AppColors.danger,
+            backgroundColor: Theme.of(context).colorScheme.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -93,13 +93,8 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.surfaceBorder),
-      ),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: SingleChildScrollView(
@@ -114,31 +109,42 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(10),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              Icons.person_add_outlined,
+                              size: 20,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                           ),
-                          child: const Icon(Icons.person_add_outlined,
-                              size: 20, color: AppColors.primary),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          isEditMode ? 'Edit Client' : 'Add New Client',
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              isEditMode ? 'Edit Client' : 'Add New Client',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close,
-                          size: 20, color: AppColors.textMuted),
+                      icon: Icon(
+                        Icons.close,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                       onPressed: () => Navigator.pop(context),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
@@ -148,10 +154,10 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
                 const SizedBox(height: 20),
 
                 // Client Name
-                const Text(
+                Text(
                   'CLIENT NAME *',
                   style: TextStyle(
-                    color: AppColors.textMuted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.8,
@@ -160,8 +166,10 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _nameController,
-                  style: const TextStyle(
-                      color: AppColors.textPrimary, fontSize: 14),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 14,
+                  ),
                   decoration: _buildInputDecoration(
                     hint: 'e.g. Acme Corp, John Doe',
                     prefixIcon: Icons.business_outlined,
@@ -176,10 +184,10 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
                 const SizedBox(height: 16),
 
                 // Email
-                const Text(
+                Text(
                   'CONTACT EMAIL',
                   style: TextStyle(
-                    color: AppColors.textMuted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.8,
@@ -189,8 +197,10 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-                  style: const TextStyle(
-                      color: AppColors.textPrimary, fontSize: 14),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 14,
+                  ),
                   decoration: _buildInputDecoration(
                     hint: 'client@company.com',
                     prefixIcon: Icons.email_outlined,
@@ -199,10 +209,10 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
                 const SizedBox(height: 16),
 
                 // Phone
-                const Text(
+                Text(
                   'PHONE NUMBER',
                   style: TextStyle(
-                    color: AppColors.textMuted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.8,
@@ -212,8 +222,10 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
                 TextFormField(
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
-                  style: const TextStyle(
-                      color: AppColors.textPrimary, fontSize: 14),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 14,
+                  ),
                   decoration: _buildInputDecoration(
                     hint: '+84 901 234 567',
                     prefixIcon: Icons.phone_outlined,
@@ -221,45 +233,59 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
                 ),
                 const SizedBox(height: 16),
 
-                // Notes
-                const Text(
-                  'NOTES & AGREEMENTS',
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
-                  ),
+                ExpansionTile(
+                  title: const Text('More options'),
+                  children: [
+                    // Notes
+                    Text(
+                      'NOTES & AGREEMENTS',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _notesController,
+                      maxLines: 3,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 13,
+                      ),
+                      decoration: _buildInputDecoration(
+                        hint: 'Payment terms, communication preferences, contract info...',
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                TextFormField(
-                  controller: _notesController,
-                  maxLines: 3,
-                  style: const TextStyle(
-                      color: AppColors.textPrimary, fontSize: 13),
-                  decoration: _buildInputDecoration(
-                    hint: 'Payment terms, communication preferences, contract info...',
-                  ),
-                ),
-                const SizedBox(height: 24),
-
                 // Action buttons
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed:
-                            _isSubmitting ? null : () => Navigator.pop(context),
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => Navigator.pop(context),
                         style: OutlinedButton.styleFrom(
-                          side:
-                              const BorderSide(color: AppColors.surfaceBorder),
+                          side: BorderSide(
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text('Cancel',
-                            style: TextStyle(color: AppColors.textSecondary)),
+                        child: Text(
+                          'Cancel',
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -268,8 +294,12 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
                       child: ElevatedButton(
                         onPressed: _isSubmitting ? null : _handleSubmit,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: AppColors.background,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .surface,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
@@ -277,19 +307,22 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
                           elevation: 0,
                         ),
                         child: _isSubmitting
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                      AppColors.background),
+                                    Theme.of(context).colorScheme.surface,
+                                  ),
                                 ),
                               )
                             : Text(
                                 isEditMode ? 'Update Client' : 'Create Client',
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 14),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
                               ),
                       ),
                     ),
@@ -309,27 +342,39 @@ class _ClientFormDialogState extends State<ClientFormDialog> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+      hintStyle: TextStyle(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontSize: 13,
+      ),
       prefixIcon: prefixIcon != null
-          ? Icon(prefixIcon, size: 18, color: AppColors.textMuted)
+          ? Icon(
+              prefixIcon,
+              size: 18,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            )
           : null,
       filled: true,
-      fillColor: AppColors.cardBackground,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.surfaceBorder),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.surfaceBorder),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 1.5,
+        ),
       ),
     );
   }
 }
-

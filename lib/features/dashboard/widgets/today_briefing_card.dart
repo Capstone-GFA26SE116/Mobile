@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../data/briefing_repository.dart';
 import '../models/today_briefing.dart';
 
@@ -10,8 +9,14 @@ import '../models/today_briefing.dart';
 class TodayBriefingCard extends StatefulWidget {
   final BriefingRepository repository;
   final int refreshKey;
+  final Set<String> taskIds;
 
-  const TodayBriefingCard({super.key, required this.repository, this.refreshKey = 0});
+  const TodayBriefingCard({
+    super.key,
+    required this.repository,
+    this.refreshKey = 0,
+    required this.taskIds,
+  });
 
   static const int maxReasons = 2;
 
@@ -37,17 +42,21 @@ class _TodayBriefingCardState extends State<TodayBriefingCard> {
   }
 
   Future<void> _load() async {
+    final requestKey = widget.refreshKey;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final briefing = await widget.repository.today();
-      if (mounted) setState(() => _briefing = briefing);
+      if (!mounted || requestKey != widget.refreshKey) return;
+      setState(() => _briefing = briefing);
     } on BriefingException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted && requestKey == widget.refreshKey)
+        setState(() => _error = e.message);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && requestKey == widget.refreshKey)
+        setState(() => _loading = false);
     }
   }
 
@@ -57,21 +66,25 @@ class _TodayBriefingCardState extends State<TodayBriefingCard> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.auto_awesome, color: AppColors.primary, size: 18),
+              Icon(
+                Icons.auto_awesome,
+                color: Theme.of(context).colorScheme.primary,
+                size: 18,
+              ),
               SizedBox(width: 8),
               Text(
                 'AI Focus Today',
                 style: TextStyle(
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
@@ -80,14 +93,23 @@ class _TodayBriefingCardState extends State<TodayBriefingCard> {
           ),
           const SizedBox(height: 12),
           if (_loading && briefing == null)
-            const Center(
+            Center(
               child: Padding(
                 padding: EdgeInsets.all(8),
-                child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2),
+                child: CircularProgressIndicator(
+                  color: Theme.of(context).colorScheme.primary,
+                  strokeWidth: 2,
+                ),
               ),
             )
           else if (_error != null && briefing == null)
-            Text(_error!, style: const TextStyle(color: AppColors.textMuted, fontSize: 13))
+            Text(
+              _error!,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 13,
+              ),
+            )
           else if (briefing != null)
             ..._content(briefing),
         ],
@@ -96,35 +118,52 @@ class _TodayBriefingCardState extends State<TodayBriefingCard> {
   }
 
   List<Widget> _content(TodayBriefing briefing) {
+    final tasks = briefing.topTasks.where(
+      (t) => widget.taskIds.contains(t.taskId),
+    );
+    final atRisk = briefing.atRisk.where(
+      (t) => widget.taskIds.contains(t.taskId),
+    );
     return [
-      if (briefing.topTasks.isEmpty)
-        const Text(
-          'No open tasks yet. Add a task to get suggestions for your day.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+      if (tasks.isEmpty)
+        Text(
+          'No AI recommendation for this focus block.',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 13,
+          ),
         ),
-      for (final (index, task) in briefing.topTasks.indexed) _TopTaskTile(index + 1, task),
-      if (briefing.atRisk.isNotEmpty) ...[
+      for (final (index, task) in tasks.indexed) _TopTaskTile(index + 1, task),
+      if (atRisk.isNotEmpty) ...[
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Deadlines at risk',
-          style: TextStyle(color: AppColors.danger, fontSize: 13, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.error,
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         const SizedBox(height: 6),
-        for (final task in briefing.atRisk)
+        for (final task in atRisk)
           _line(
             Icons.warning_amber_rounded,
             '${task.title} · due ${dueText(task.deadline)} · ${minutesText(task.missingMinutes)} short',
-            AppColors.danger,
+            Theme.of(context).colorScheme.error,
           ),
       ],
       if (briefing.hasPendingProposal)
         _line(
           Icons.event_note,
           'A proposed schedule is waiting for your approval on the Schedule tab.',
-          AppColors.primary,
+          Theme.of(context).colorScheme.primary,
         ),
       if (briefing.productiveHint != null)
-        _line(Icons.bolt, briefing.productiveHint!, AppColors.textMuted),
+        _line(
+          Icons.bolt,
+          briefing.productiveHint!,
+          Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
     ];
   }
 }
@@ -144,10 +183,15 @@ class _TopTaskTile extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 11,
-            backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+            backgroundColor: Theme.of(context).colorScheme.primary
+                .withValues(alpha: 0.15),
             child: Text(
               '$rank',
-              style: const TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           const SizedBox(width: 10),
@@ -157,7 +201,11 @@ class _TopTaskTile extends StatelessWidget {
               children: [
                 Text(
                   task.title,
-                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -166,14 +214,22 @@ class _TopTaskTile extends StatelessWidget {
                     'due ${dueText(task.deadline)}',
                     '${minutesText(task.remainingMinutes)} left',
                   ].join(' · '),
-                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
                 ),
-                for (final reason in task.reasons.take(TodayBriefingCard.maxReasons))
+                for (final reason in task.reasons.take(
+                  TodayBriefingCard.maxReasons,
+                ))
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
                     child: Text(
                       reason,
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12.5,
+                      ),
                     ),
                   ),
                 if (task.similarWarning != null)
@@ -181,7 +237,10 @@ class _TopTaskTile extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 3),
                     child: Text(
                       task.similarWarning!,
-                      style: const TextStyle(color: AppColors.warning, fontSize: 12.5),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.tertiary,
+                        fontSize: 12.5,
+                      ),
                     ),
                   ),
               ],
@@ -201,7 +260,9 @@ Widget _line(IconData icon, String text, Color color) {
       children: [
         Icon(icon, size: 15, color: color),
         const SizedBox(width: 8),
-        Expanded(child: Text(text, style: TextStyle(color: color, fontSize: 12.5))),
+        Expanded(
+          child: Text(text, style: TextStyle(color: color, fontSize: 12.5)),
+        ),
       ],
     ),
   );
@@ -210,10 +271,13 @@ Widget _line(IconData icon, String text, Color color) {
 /// "14:30 today", "09:00 tomorrow", "12/11 17:00".
 String dueText(DateTime due, {DateTime? now}) {
   now ??= DateTime.now();
-  final time = '${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}';
-  final days = DateTime(due.year, due.month, due.day)
-      .difference(DateTime(now.year, now.month, now.day))
-      .inDays;
+  final time =
+      '${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}';
+  final days = DateTime(
+    due.year,
+    due.month,
+    due.day,
+  ).difference(DateTime(now.year, now.month, now.day)).inDays;
   if (days == 0) return '$time today';
   if (days == 1) return '$time tomorrow';
   return '${due.day}/${due.month} $time';

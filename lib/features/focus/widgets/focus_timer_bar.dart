@@ -1,5 +1,8 @@
+import '../../groups/logic/group_focus_tracker.dart';
+import '../../groups/screens/group_work_screen.dart';
+
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+
 import '../logic/focus_session_controller.dart';
 import '../screens/focus_screen.dart';
 import 'focus_stop_bottom_sheet.dart';
@@ -12,25 +15,41 @@ class FocusTimerBar extends StatelessWidget {
     final controller = FocusSessionController();
 
     return AnimatedBuilder(
-      animation: controller,
+      animation: Listenable.merge([controller, GroupFocusTracker.instance]),
       builder: (context, _) {
         if (!controller.isRunning) {
-          return const SizedBox.shrink();
+          final group = GroupFocusTracker.instance.value;
+          if (group == null) return const SizedBox.shrink();
+          return ListTile(
+            leading: const Icon(Icons.timer_outlined),
+            title: Text(
+              group.subTaskTitle ?? group.taskTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: const Text('Group focus in progress'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const GroupWorkScreen()),
+            ),
+          );
         }
 
         final isOverrun = controller.isOverrun;
-        final accentColor = isOverrun ? AppColors.danger : AppColors.primary;
+        final accentColor = isOverrun
+            ? Theme.of(context).colorScheme.error
+            : Theme.of(context).colorScheme.primary;
         final title = controller.currentSession?.taskTitle ?? 'Focus Session';
 
         return Container(
           margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isOverrun
-                  ? AppColors.dangerBorder
-                  : AppColors.surfaceBorder,
+                  ? Theme.of(context).colorScheme.error
+                  : Theme.of(context).colorScheme.outlineVariant,
               width: 1.2,
             ),
           ),
@@ -39,12 +58,15 @@ class FocusTimerBar extends StatelessWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const FocusScreen()),
-                );
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const FocusScreen()));
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -69,8 +91,10 @@ class FocusTimerBar extends StatelessWidget {
                                 title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -89,8 +113,10 @@ class FocusTimerBar extends StatelessWidget {
                                   ),
                                   Text(
                                     ' / ${controller.plannedMinutes}m',
-                                    style: const TextStyle(
-                                      color: AppColors.textMuted,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                                       fontSize: 11,
                                     ),
                                   ),
@@ -98,17 +124,26 @@ class FocusTimerBar extends StatelessWidget {
                                     const SizedBox(width: 6),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 1),
+                                        horizontal: 6,
+                                        vertical: 1,
+                                      ),
                                       decoration: BoxDecoration(
-                                        color: AppColors.dangerTint,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .errorContainer,
                                         borderRadius: BorderRadius.circular(4),
                                         border: Border.all(
-                                            color: AppColors.dangerBorder),
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .error,
+                                        ),
                                       ),
-                                      child: const Text(
+                                      child: Text(
                                         'Overrun',
                                         style: TextStyle(
-                                          color: AppColors.danger,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .error,
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -123,13 +158,19 @@ class FocusTimerBar extends StatelessWidget {
 
                         // Expand Fullscreen icon button
                         IconButton(
-                          icon: const Icon(Icons.fullscreen,
-                              color: AppColors.textSecondary, size: 20),
+                          icon: Icon(
+                            Icons.fullscreen,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                            size: 20,
+                          ),
                           tooltip: 'Expand timer',
                           onPressed: () {
                             Navigator.of(context).push(
                               MaterialPageRoute(
-                                  builder: (_) => const FocusScreen()),
+                                builder: (_) => const FocusScreen(),
+                              ),
                             );
                           },
                         ),
@@ -145,16 +186,24 @@ class FocusTimerBar extends StatelessWidget {
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.dangerTint,
-                            foregroundColor: AppColors.danger,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .errorContainer,
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .error,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 8),
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
                             minimumSize: Size.zero,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
-                              side: const BorderSide(
-                                  color: AppColors.dangerBorder, width: 1),
+                              side: BorderSide(
+                                color: Theme.of(context).colorScheme.error,
+                                width: 1,
+                              ),
                             ),
                           ),
                           icon: const Icon(Icons.stop, size: 14),
@@ -176,7 +225,9 @@ class FocusTimerBar extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: controller.progressFraction,
                         minHeight: 3,
-                        backgroundColor: AppColors.surfaceRaised,
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHigh,
                         valueColor: AlwaysStoppedAnimation<Color>(accentColor),
                       ),
                     ),
@@ -190,4 +241,3 @@ class FocusTimerBar extends StatelessWidget {
     );
   }
 }
-
