@@ -5,7 +5,6 @@ import '../../focus/data/focus_repository.dart';
 
 import 'package:flutter/material.dart';
 
-import '../../copilot/screens/copilot_screen.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
 import '../../focus/logic/focus_session_controller.dart';
 import '../../focus/widgets/focus_timer_bar.dart';
@@ -60,7 +59,7 @@ class _MainShellScreenState extends State<MainShellScreen>
     super.dispose();
   }
 
-  static const labels = ['Today', 'Schedule', 'Work', 'AI Chat'];
+  static const labels = ['Today', 'Schedule', 'Work'];
   late int index;
   final visited = <int>{};
   @override
@@ -71,7 +70,7 @@ class _MainShellScreenState extends State<MainShellScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) review();
     });
-    index = widget.initialIndex.clamp(0, 3);
+    index = widget.initialIndex.clamp(0, labels.length - 1);
     visited.add(index);
     GroupFocusTracker.instance.attach();
     FocusSessionController().init();
@@ -85,8 +84,7 @@ class _MainShellScreenState extends State<MainShellScreen>
   Widget tab(int i) => switch (i) {
     0 => DashboardScreen(onNavigateToSchedule: () => select(1)),
     1 => const ScheduleScreen(),
-    2 => const WorkHubScreen(),
-    _ => const CopilotScreen(),
+    _ => const WorkHubScreen(),
   };
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -94,7 +92,7 @@ class _MainShellScreenState extends State<MainShellScreen>
     body: IndexedStack(
       index: index,
       children: [
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < labels.length; i++)
           visited.contains(i) ? tab(i) : const SizedBox.shrink(),
       ],
     ),
@@ -117,10 +115,6 @@ class _MainShellScreenState extends State<MainShellScreen>
             NavigationDestination(
               icon: Icon(Icons.work_outline),
               label: 'Work',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.chat_bubble_outline),
-              label: 'AI Chat',
             ),
           ],
         ),

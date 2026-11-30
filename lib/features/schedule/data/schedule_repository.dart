@@ -17,6 +17,11 @@ typedef ScheduleRange = ({
   Map<String, String> milestones,
 });
 
+class CalendarConnectionRequired implements Exception {
+  const CalendarConnectionRequired({required this.reconnect});
+  final bool reconnect;
+}
+
 class ScheduleRepository {
   final ApiClient _apiClient;
   final StorageService _storageService;
@@ -305,6 +310,19 @@ class ScheduleRepository {
         e,
         'Google Calendar sync failed',
       );
+      final body = e.response?.data;
+      final code = body is Map ? body['code'] : null;
+      if (e.response?.statusCode == 409 &&
+          (code == 'GOOGLE_RECONNECT_REQUIRED' ||
+              code == 'GOOGLE_CALENDAR_NOT_CONNECTED')) {
+        throw CalendarConnectionRequired(
+          reconnect: code == 'GOOGLE_RECONNECT_REQUIRED',
+        );
+      }
+      if (e.response?.statusCode == 400 &&
+          msg.contains('Chưa kết nối Google Calendar')) {
+        throw const CalendarConnectionRequired(reconnect: false);
+      }
       throw Exception('Google Calendar sync failed: $msg');
     }
   }

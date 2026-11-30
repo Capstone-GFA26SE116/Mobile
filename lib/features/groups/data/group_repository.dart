@@ -106,8 +106,12 @@ class GroupRepository {
 
   // --- writes (Backend) ---
 
-  Future<void> acceptInvitation(String id) =>
-      _call(() => _backend.post<dynamic>('/api/group-invitations/$id/accept'));
+  Future<GroupSummary> acceptInvitation(String id) => _call(() async {
+    final result = await _backend.post<Map<String, dynamic>>(
+      '/api/group-invitations/$id/accept',
+    );
+    return GroupSummary.fromJson(result.data!);
+  });
 
   Future<void> declineInvitation(String id) =>
       _call(() => _backend.post<dynamic>('/api/group-invitations/$id/decline'));

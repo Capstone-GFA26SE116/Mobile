@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../models/group_models.dart';
 
 /// Small shared pieces of the group screens.
@@ -30,9 +29,9 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = switch (status) {
       'Done' => Theme.of(context).colorScheme.primary,
-      'InProgress' => const Color(0xFF5AA9FF),
+      'InProgress' => Theme.of(context).colorScheme.secondary,
       'Skipped' => Theme.of(context).colorScheme.onSurfaceVariant,
-      _ => const Color(0xFFFFB86B),
+      _ => Theme.of(context).colorScheme.onSurfaceVariant,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -66,7 +65,9 @@ class RoleChip extends StatelessWidget {
       GroupRole.viewer => 'Viewer',
     },
     style: TextStyle(
-      color: role == GroupRole.leader ? AppColors.primary : AppColors.textMuted,
+      color: role == GroupRole.leader
+          ? Theme.of(context).colorScheme.primary
+          : Theme.of(context).colorScheme.onSurfaceVariant,
       fontSize: 12,
       fontWeight: FontWeight.w600,
     ),
@@ -80,11 +81,11 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 5),
     child: Text(
       text.toUpperCase(),
-      style: const TextStyle(
-        color: AppColors.textMuted,
+      style: TextStyle(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
         fontSize: 12,
         letterSpacing: 0.8,
         fontWeight: FontWeight.w600,
@@ -103,16 +104,18 @@ class GroupCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
     child: Material(
-      color: AppColors.cardBackground,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.surfaceBorder),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
           child: child,
         ),
@@ -131,7 +134,10 @@ class EmptyNote extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     child: Text(
       text,
-      style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+      style: TextStyle(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontSize: 13,
+      ),
     ),
   );
 }

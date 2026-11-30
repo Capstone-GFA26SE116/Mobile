@@ -121,6 +121,18 @@ class _Fake extends GroupRepository {
   Future<GroupTask> task(String taskId) async => current;
 
   @override
+  Future<List<GroupTask>> tasks(String groupId) async => [current];
+
+  @override
+  Future<GroupProgress> progress(String groupId) async => const GroupProgress(
+    totalTasks: 1,
+    remainingTasks: 1,
+    unassignedTasks: 0,
+    completedPercent: 0,
+    byStatus: {'ToDo': 1},
+  );
+
+  @override
   Future<List<GroupSubTask>> subTasks(String taskId) async => const [];
 
   @override
@@ -299,6 +311,65 @@ void main() {
   });
 
   group('screens', () {
+    for (final accept in [true, false]) {
+      testWidgets(
+        'inbox loads and ${accept ? 'accepts' : 'declines'} an invitation',
+        (tester) async {
+          var pending = true;
+          final group = {
+            'id': 'g',
+            'name': 'Design team',
+            'myRole': 'Member',
+            'memberCount': 2,
+          };
+          final backend = _Adapter((o) async {
+            if (o.method == 'POST' &&
+                o.path ==
+                    '/api/group-invitations/i/${accept ? 'accept' : 'decline'}') {
+              pending = false;
+              return accept
+                  ? _json(200, group)
+                  : ResponseBody.fromString('', 204);
+            }
+            return switch (o.path) {
+              '/api/group-invitations' => _json(200, [
+                if (pending)
+                  {
+                    'id': 'i',
+                    'groupName': 'Design team',
+                    'role': 'Member',
+                    'invitedByName': 'Mai',
+                  },
+              ]),
+              '/api/groups' => _json(200, [if (!pending && accept) group]),
+              '/api/my-group-tasks' => _json(200, {}),
+              _ => throw StateError(o.path),
+            };
+          });
+          await tester.pumpWidget(
+            MaterialApp(
+              home: GroupsScreen(
+                repository: GroupRepository(_dio(backend), Dio()),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Invited by Mai'), findsOneWidget);
+          await tester.tap(find.text(accept ? 'Accept' : 'Decline'));
+          await tester.pumpAndSettle();
+          expect(find.text('No pending invitations'), findsOneWidget);
+          expect(
+            find.text('Design team'),
+            accept ? findsOneWidget : findsNothing,
+          );
+          expect(
+            backend.requests.where((o) => o.method == 'POST'),
+            hasLength(1),
+          );
+        },
+      );
+    }
+
     testWidgets('Groups tab: invitation, open work only, my groups', (
       tester,
     ) async {
@@ -308,10 +379,19 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Lab AI · as Member'), findsOneWidget);
+      expect(find.text('Lab AI'), findsOneWidget);
       expect(find.text('Viết báo cáo'), findsOneWidget);
       expect(find.text('Cũ'), findsNothing); // done work is hidden
       expect(find.text('2 members'), findsOneWidget); // the group card
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2 members'));
+      await tester.pumpAndSettle();
+      expect(find.text('0% done'), findsOneWidget);
+      await tester.tap(find.text('Members (2)'));
+      await tester.pumpAndSettle();
+      expect(find.text('h@x'), findsOneWidget);
     });
 
     testWidgets('a member with the task: timer and times, no "Suggest who"', (

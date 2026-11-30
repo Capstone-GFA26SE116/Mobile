@@ -329,8 +329,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
   );
   @override
   Widget build(BuildContext context) {
+    final header = AppBar(
+      leading: const BackButton(),
+      title: const Text('Profile'),
+      actions: [
+        if (!_isLoading && _profile != null)
+          IconButton(
+            tooltip: 'Refresh profile',
+            onPressed: _loadProfile,
+            icon: const Icon(Icons.refresh),
+          ),
+      ],
+    );
     if (_isLoading) {
       return Scaffold(
+        appBar: header,
         backgroundColor: Theme.of(context).colorScheme.surface,
         body: Center(
           child: CircularProgressIndicator(
@@ -343,7 +356,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final p = _profile;
     if (p == null)
       return Scaffold(
-        appBar: AppBar(title: const Text('Profile')),
+        appBar: header,
         body: Column(
           children: [
             _appearance(),
@@ -365,6 +378,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         : 'M';
 
     return Scaffold(
+      appBar: header,
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: RefreshIndicator(
@@ -377,69 +391,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header Title
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.primary,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 7),
-                            Text(
-                              'SETTINGS & ACCOUNT',
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.primary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Profile',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            fontSize: 26,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outlineVariant,
-                        ),
-                      ),
-                      child: IconButton(
-                        icon: Icon(
-                          Icons.refresh,
-                          size: 20,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        onPressed: _loadProfile,
-                        tooltip: 'Refresh profile',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
                 // 1. User Card (Avatar + Full Name + Email + Role)
                 Container(
                   padding: const EdgeInsets.all(18),

@@ -14,8 +14,10 @@ import '../../focus/logic/focus_session_controller.dart';
 import '../../focus/screens/focus_screen.dart';
 import '../data/overrun_repository.dart';
 import '../data/schedule_repository.dart';
-import '../models/schedule_models.dart';
-import 'ai_proposal_sheet.dart';
+import '../../profile/data/profile_repository.dart';
+
+import 'package:url_launcher/url_launcher.dart';
+
 import 'overrun_sheet.dart';
 
 class ScheduleScreen extends StatefulWidget {
@@ -40,7 +42,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   bool _isLoading = true;
   bool _calendarFailed = false;
-  bool _isProposing = false;
   bool _isSyncing = false;
 
   static const List<String> _weekdayLabels = [
@@ -237,166 +238,98 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     return colors[hash % colors.length];
   }
 
-  Future<void> _handleProposeAi() async {
-    setState(() => _isProposing = true);
-    try {
-      final pending = await _repository.getPendingProposal();
-      if (!mounted) return;
-      final proposal = pending != null && pending.slots.isNotEmpty
-          ? pending
-          : await _repository.proposeSchedule(language: 'en');
-
-      if (!mounted) return;
-      _showProposalSheet(proposal);
-    } catch (e) {
-      if (!mounted) return;
-      final errorMsg = e.toString().replaceAll('Exception: ', '');
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
+  Future<bool> _authorizeCalendar(CalendarConnectionRequired reason) async {
+    final connect = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          reason.reconnect
+              ? 'Reconnect Google Calendar'
+              : 'Connect Google Calendar',
+        ),
+        content: const Text(
+          'Allow Metanoia to access your calendar in Google, then return here to sync.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
           ),
-          title: Row(
-            children: [
-              Icon(
-                Icons.auto_awesome,
-                color: Theme.of(context).colorScheme.primary,
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Continue to Google'),
+          ),
+        ],
+      ),
+    );
+    if (connect != true || !mounted) return false;
+    final url = await ProfileRepository().getGoogleCalendarConnectUrl();
+    final uri = url == null ? null : Uri.tryParse(url);
+    if (!mounted) return false;
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      throw Exception(
+        'Could not open Google Calendar authorization. Please try again.',
+      );
+    }
+    if (!mounted) return false;
+    return await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Finish calendar sync'),
+            content: const Text(
+              'After granting access in Google, sync again to import calendar changes.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel'),
               ),
-              SizedBox(width: 8),
-              Text(
-                'AI Schedule Notice',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Sync now'),
               ),
             ],
           ),
-          content: Text(
-            errorMsg,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontSize: 13,
-              height: 1.4,
-            ),
-          ),
-          actions: [
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-              ),
-              child: Text(
-                'Got it',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isProposing = false);
-    }
-  }
-
-  void _showProposalSheet(AiProposalResponse proposal) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => AiProposalSheet(
-        proposal: proposal,
-        onApproved: () {
-          _loadSchedule();
-        },
-      ),
-    );
+        ) ==
+        true;
   }
 
   Future<void> _handleSyncGoogle() async {
     if (_isSyncing) return;
     setState(() => _isSyncing = true);
     try {
-      final msg = await _repository.syncGoogleCalendar();
+      String result;
+      try {
+        result = await _repository.syncGoogleCalendar();
+      } on CalendarConnectionRequired catch (reason) {
+        if (!mounted || !await _authorizeCalendar(reason) || !mounted) return;
+        result = await _repository.syncGoogleCalendar();
+      }
       if (!mounted) return;
       await _loadSchedule();
-      if (mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(
-                  Icons.check_circle,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 18,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    msg,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
+      if (mounted) _syncMessage(result);
+    } on CalendarConnectionRequired {
+      if (mounted)
+        _syncMessage(
+          'Google Calendar access is still required. Tap Sync Calendar to reconnect.',
         );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(
-                  Icons.error_outline,
-                  color: Theme.of(context).colorScheme.error,
-                  size: 18,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    e.toString().replaceAll('Exception: ', ''),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(color: Theme.of(context).colorScheme.error),
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+    } catch (error) {
+      if (mounted)
+        _syncMessage(error.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _isSyncing = false);
     }
+  }
+
+  void _syncMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
   }
 
   Future<void> _handleCancelSlot(CalendarSlotModel slot) async {
@@ -1186,16 +1119,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 ),
               ),
             ),
-          ),
-          IconButton(
-            tooltip: 'AI Schedule',
-            onPressed: _isProposing ? null : _handleProposeAi,
-            icon: _isProposing
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.auto_awesome_outlined),
           ),
         ],
       ),

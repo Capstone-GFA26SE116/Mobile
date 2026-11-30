@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../data/group_repository.dart';
 import '../models/group_models.dart';
 import '../widgets/group_widgets.dart';
@@ -68,7 +67,9 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           elevation: 0,
           title: Text(
             widget.group.name,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
           ),
           bottom: TabBar(
             indicatorColor: Theme.of(context).colorScheme.primary,
@@ -102,7 +103,10 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            runSpacing: 4,
             children: [
               Text(
                 '${p.completedPercent.round()}% done',
@@ -112,7 +116,6 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const Spacer(),
               Text(
                 '${p.remainingTasks} left · ${p.unassignedTasks} unassigned',
                 style: TextStyle(
@@ -138,16 +141,15 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
   }
 
   Widget _taskList() => RefreshIndicator(
-    color: AppColors.primary,
+    color: Theme.of(context).colorScheme.primary,
     onRefresh: _load,
     child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(top: 8, bottom: 24),
       children: [
         _progressCard(),
-        if (_tasks.isEmpty)
-          const EmptyNote(
-            'No tasks yet. The Leader adds them on the Web or with the AI plan chat.',
-          ),
+        if (_tasks.isNotEmpty) const SectionTitle('Group tasks'),
+        if (_tasks.isEmpty) const EmptyNote('No tasks in this group yet.'),
         for (final t in _tasks)
           GroupCard(
             onTap: () async {
@@ -171,8 +173,8 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                     children: [
                       Text(
                         t.title,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 14,
                         ),
                       ),
@@ -186,9 +188,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                             'due ${shortDate(t.deadline)}',
                         ].join(' · '),
                         style: TextStyle(
-                          color: t.assigneeId == null
-                              ? const Color(0xFFFFB86B)
-                              : AppColors.textMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
@@ -203,38 +203,66 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     ),
   );
 
-  Widget _memberList() => ListView(
-    padding: const EdgeInsets.only(top: 8, bottom: 24),
-    children: [
-      for (final m in _members)
-        GroupCard(
+  Widget _memberList() => RefreshIndicator(
+    onRefresh: _load,
+    child: ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      itemCount: _members.isEmpty ? 1 : _members.length,
+      separatorBuilder: (_, _) => Divider(
+        height: 1,
+        color: Theme.of(context).colorScheme.outlineVariant,
+      ),
+      itemBuilder: (context, index) {
+        if (_members.isEmpty) return const EmptyNote('No members to display.');
+        final member = _members[index];
+        final colors = Theme.of(context).colorScheme;
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
+              CircleAvatar(
+                radius: 17,
+                backgroundColor: colors.surfaceContainerLow,
+                foregroundColor: colors.primary,
+                child: Text(
+                  member.fullName
+                          .trim()
+                          .characters
+                          .firstOrNull
+                          ?.toUpperCase() ??
+                      '–',
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      m.fullName,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      member.fullName,
+                      style: TextStyle(
+                        color: colors.onSurface,
                         fontSize: 14,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
-                      m.email,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
+                      member.email,
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
                         fontSize: 12,
                       ),
                     ),
                   ],
                 ),
               ),
-              RoleChip(m.role),
+              const SizedBox(width: 8),
+              RoleChip(member.role),
             ],
           ),
-        ),
-    ],
+        );
+      },
+    ),
   );
 }

@@ -78,12 +78,14 @@ class GroupInvitation {
   final String id;
   final String groupName;
   final String role;
+  final String? invitedByName;
   final DateTime? expiresAt;
 
   const GroupInvitation({
     required this.id,
     required this.groupName,
     required this.role,
+    this.invitedByName,
     this.expiresAt,
   });
 
@@ -91,6 +93,7 @@ class GroupInvitation {
     id: _str(j['id']),
     groupName: _str(j['groupName'] ?? j['group']?['name']),
     role: j['role'] as String? ?? 'Member',
+    invitedByName: j['invitedByName'] as String?,
     expiresAt: _date(j['expiresAt']),
   );
 }
