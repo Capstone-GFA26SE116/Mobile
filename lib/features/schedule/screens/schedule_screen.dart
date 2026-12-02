@@ -5,6 +5,7 @@ import '../../projects/data/project_repository.dart';
 import '../../projects/screens/project_detail_screen.dart';
 import '../data/reshuffle_repository.dart';
 import '../../focus/widgets/start_focus.dart';
+import '../../groups/logic/group_focus_tracker.dart';
 
 import 'package:flutter/material.dart';
 
@@ -70,6 +71,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   @override
   void dispose() {
+    GroupFocusTracker.instance.removeListener(_refreshFocusActions);
     FocusSessionController().changes.removeListener(_loadSchedule);
     super.dispose();
   }
@@ -77,9 +79,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   @override
   void initState() {
     super.initState();
+    GroupFocusTracker.instance.addListener(_refreshFocusActions);
     FocusSessionController().changes.addListener(_loadSchedule);
     _loadSchedule();
   }
+
+  void _refreshFocusActions() => setState(() {});
 
   DateTime _startOfWeek(DateTime d) {
     final day = d.weekday; // Mon=1, Sun=7
@@ -134,7 +139,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final (from, to) = _getRange();
 
     try {
-      final slots = await _repository.getCalendarRange(from, to);
+      final slots = await _repository.getCalendarRange(
+        from,
+        DateTime(to.year, to.month, to.day + 1),
+      );
       if (mounted && request == _requestNumber) {
         setState(() {
           _calendarFailed = false;
@@ -432,14 +440,42 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       _runningStatuses.contains(slot.status) &&
       DateTime.now().isAfter(slot.start);
 
-  Future<void> _handleStartFocus(CalendarSlotModel slot) async {
+  bool _canFocus(CalendarSlotModel slot) {
+    const closed = {
+      'completed',
+      'done',
+      'skipped',
+      'cancelled',
+      'canceled',
+      'archived',
+      'postponed',
+      'proposed',
+    };
+    return (slot.taskId != null || slot.groupTaskId != null) &&
+        !closed.contains(slot.taskStatus?.toLowerCase()) &&
+        !closed.contains(slot.status?.toLowerCase());
+  }
+
+  bool _hasSession(CalendarSlotModel slot) {
+    if (slot.groupTaskId != null)
+      return GroupFocusTracker.instance.value?.groupTaskId == slot.groupTaskId;
+    final session = FocusSessionController().currentSession;
+    return session != null &&
+        (session.scheduleSlotId == slot.id ||
+            (slot.source == 'Deadline' && session.taskId == slot.taskId));
+  }
+
+  Future<void> _handleStartFocus(
+    CalendarSlotModel slot, {
+    bool fromSheet = true,
+  }) async {
+    if (fromSheet) Navigator.pop(context);
     if (slot.groupTaskId != null) {
-      Navigator.pop(context);
       await openGroupFocus(
         context,
         taskId: slot.groupTaskId!,
         subTaskId: slot.groupSubTaskId,
-        scheduleSlotId: slot.id,
+        scheduleSlotId: slot.source == 'Slot' ? slot.id : null,
       );
       if (mounted) await _loadSchedule();
       return;
@@ -449,25 +485,21 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final controller = FocusSessionController();
     final durMinutes = slot.end.difference(slot.start).inMinutes;
 
-    if (controller.isRunning &&
-        controller.currentSession?.scheduleSlotId == slot.id) {
-      Navigator.pop(context);
+    if (controller.isRunning && _hasSession(slot)) {
       Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => const FocusScreen()));
       return;
     }
 
     try {
-      Navigator.pop(context);
-
       await openFocus(
         context,
         taskId: taskId,
         subTaskId: slot.subTaskId,
-        scheduleSlotId: slot.id.isNotEmpty && !slot.id.startsWith('task_')
-            ? slot.id
-            : null,
-        plannedDurationMinutes: durMinutes > 0 ? durMinutes : 30,
+        scheduleSlotId: slot.source == 'Slot' ? slot.id : null,
+        plannedDurationMinutes: durMinutes > 0
+            ? durMinutes
+            : _range?.tasks[taskId]?.estimatedMinutes,
       );
       if (mounted) await _loadSchedule();
     } catch (e) {
@@ -531,6 +563,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final date = MaterialLocalizations.of(context).formatShortDate;
     final start = slot.start;
     final prefix = withDate ? '${date(start)} · ' : '';
+    if (slot.source == 'Deadline') return 'Due ${_clock(start)}';
     if (slot.isAllDay) return '${prefix}All day';
     final endDate = _isSameDay(start, slot.end) ? '' : '${date(slot.end)} ';
     return '$prefix${_clock(start)} – $endDate${_clock(slot.end)}';
@@ -751,18 +784,19 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
                     for (final field in snapshot.requireData)
                       _buildDetailRow(field.icon, field.label, field.value),
-                    _buildDetailRow(
-                      Icons.schedule,
-                      'Scheduled for',
-                      _when(slot, withDate: true),
-                    ),
+                    if (slot.source != 'Deadline')
+                      _buildDetailRow(
+                        Icons.schedule,
+                        'Scheduled for',
+                        _when(slot, withDate: true),
+                      ),
                     if (deadline != null)
                       _buildDetailRow(
                         Icons.flag_outlined,
                         'Due at',
                         '${MaterialLocalizations.of(context).formatShortDate(deadline)} · ${_clock(deadline)}',
                       ),
-                    if (!slot.isAllDay)
+                    if (!slot.isAllDay && slot.source != 'Deadline')
                       _buildDetailRow(Icons.timelapse, 'Duration', durString),
                     _buildDetailRow(
                       Icons.category_outlined,
@@ -789,18 +823,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                         'Manually scheduled by user',
                       ),
 
-                    if (slot.source.toLowerCase() == 'slot' &&
-                        (slot.taskId != null || slot.groupTaskId != null) &&
-                        ![
-                          'done',
-                          'skipped',
-                        ].contains(slot.taskStatus?.toLowerCase()) &&
-                        ![
-                          'done',
-                          'skipped',
-                          'cancelled',
-                          'proposed',
-                        ].contains(slot.status?.toLowerCase())) ...[
+                    if (_canFocus(slot) || _hasSession(slot)) ...[
                       const SizedBox(height: 16),
                       SizedBox(
                         width: double.infinity,
@@ -820,13 +843,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           onPressed: () => _handleStartFocus(slot),
                           icon: const Icon(Icons.play_arrow, size: 20),
                           label: Text(
-                            FocusSessionController().isRunning &&
-                                    FocusSessionController()
-                                            .currentSession
-                                            ?.scheduleSlotId ==
-                                        slot.id
-                                ? 'In Progress (Open Timer)'
-                                : 'Start Focus Session',
+                            _hasSession(slot)
+                                ? 'Open timer to stop'
+                                : 'Start focus',
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
@@ -1127,6 +1146,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           children: [
             // Navigator Row: < > + Period Label + View Mode Selector (Week/Month)
             _buildTimelineNavigator(),
+            if (!_isLoading && _range?.deadlinesIncomplete == true)
+              TextButton(
+                onPressed: _loadSchedule,
+                child: const Text('Some deadlines could not be loaded. Retry'),
+              ),
             const SizedBox(height: 6),
 
             // Main Calendar View: Week or Month (strictly unobstructed full calendar)
@@ -1785,7 +1809,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
     final timeStr = _when(slot);
     final durMinutes = slot.end.difference(slot.start).inMinutes;
-    final durString = slot.isAllDay
+    final durString = slot.isAllDay || slot.source == 'Deadline'
         ? ''
         : (durMinutes >= 60
               ? '${(durMinutes / 60.0).toStringAsFixed(1)}h'
@@ -1925,7 +1949,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                Icons.access_time,
+                                slot.source == 'Deadline'
+                                    ? Icons.flag_outlined
+                                    : Icons.access_time,
                                 size: 11,
                                 color: Theme.of(context)
                                     .colorScheme
@@ -2052,11 +2078,24 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  size: 18,
-                ),
+                if (_canFocus(slot) || _hasSession(slot))
+                  IconButton(
+                    tooltip: _hasSession(slot)
+                        ? 'Open timer to stop'
+                        : 'Start focus',
+                    icon: Icon(
+                      _hasSession(slot)
+                          ? Icons.timer_outlined
+                          : Icons.play_circle_outline,
+                    ),
+                    onPressed: () => _handleStartFocus(slot, fromSheet: false),
+                  )
+                else
+                  Icon(
+                    Icons.chevron_right,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    size: 18,
+                  ),
               ],
             ),
           ),

@@ -51,6 +51,7 @@ class _DisconnectedCalendar extends ScheduleRepository {
   @override
   Future<ScheduleRange> getCalendarRange(DateTime from, DateTime to) async => (
     slots: <CalendarSlotModel>[],
+    deadlinesIncomplete: false,
     tasks: <String, TaskModel>{},
     projects: <String, ProjectModel>{},
     milestones: <String, String>{},

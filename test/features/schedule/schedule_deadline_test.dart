@@ -9,7 +9,11 @@ class _CalendarClient implements ApiClient {
   @override
   Dio dio = Dio();
   final requests = <String>[];
-  _CalendarClient(DateTime deadline, {bool scheduled = true}) {
+  _CalendarClient(
+    DateTime deadline, {
+    bool scheduled = true,
+    DateTime? groupDue,
+  }) {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
@@ -64,6 +68,20 @@ class _CalendarClient implements ApiClient {
               'actualMinutes': 0,
               'plannedMinutes': 30,
             },
+            '/api/projects' => [
+              {'id': 'p', 'name': 'Design project'},
+            ],
+            '/api/my-group-tasks' => {
+              'tasks': [
+                if (groupDue != null)
+                  {
+                    'taskId': 'g1',
+                    'title': 'Group review',
+                    'deadline': groupDue.toUtc().toIso8601String(),
+                  },
+              ],
+              'subTasks': [],
+            },
             '/api/projects/p' => {'id': 'p', 'name': 'Design project'},
             '/api/projects/p/tasks' => [
               {
@@ -91,16 +109,31 @@ class _CalendarClient implements ApiClient {
 }
 
 void main() {
-  test('unscheduled tasks do not produce calendar entries', () async {
-    final day = DateTime(2026, 11, 20);
-    final client = _CalendarClient(day, scheduled: false);
+  test(
+    'unscheduled task has one deadline marker with zero scheduled duration',
+    () async {
+      final day = DateTime(2026, 11, 20);
+      final client = _CalendarClient(day, scheduled: false);
+      final range = await ScheduleRepository(apiClient: client)
+          .getCalendarRange(day, day.add(const Duration(days: 1)));
+      final marker = range.slots.single;
+      expect(marker.source, 'Deadline');
+      expect(marker.start, day);
+      expect(marker.end, day);
+      expect(range.deadlinesIncomplete, isFalse);
+    },
+  );
+  test('assigned group deadline appears and next-week personal deadline is excluded', () async {
+    final start = DateTime(2026, 11, 16);
+    final end = start.add(const Duration(days: 7));
+    final client = _CalendarClient(end, scheduled: false, groupDue: start);
     final range = await ScheduleRepository(apiClient: client)
-        .getCalendarRange(day, day.add(const Duration(days: 1)));
-    expect(range.slots, isEmpty);
-    expect(client.requests, ['/api/calendar']);
+        .getCalendarRange(start, end);
+    expect(range.slots.single.groupTaskId, 'g1');
+    expect(range.slots.single.start, start);
   });
   testWidgets(
-    'week and month show no tasks when there are no scheduled task slots',
+    'week and month show an unscheduled deadline with a manual focus action',
     (tester) async {
       final now = DateTime.now();
       final client = _CalendarClient(
@@ -115,12 +148,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('No tasks scheduled for this day'), findsOneWidget);
-      expect(find.textContaining('Due 11:10'), findsNothing);
+      expect(find.byTooltip('Start focus'), findsOneWidget);
+      expect(find.text('Due 11:10'), findsOneWidget);
       expect(find.text('Meeting'), findsNothing);
       await tester.tap(find.text('Month'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Due 11:10'), findsNothing);
+      expect(find.text('Due 11:10'), findsOneWidget);
       expect(find.text('Meeting'), findsNothing);
     },
   );
@@ -144,7 +177,7 @@ void main() {
       expect(find.textContaining('Review AI Plan'), findsNothing);
       expect(find.text('14:35 – 15:05'), findsOneWidget);
       expect(find.text('15:35 – 16:05'), findsOneWidget);
-      expect(find.text('DEADLINE'), findsNothing);
+      expect(find.text('Due 16:35'), findsOneWidget);
       final requests = client.requests.length;
       await tester.ensureVisible(find.text('Wireframes').first);
       await tester.tap(find.text('Wireframes').first);

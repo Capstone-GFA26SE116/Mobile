@@ -72,7 +72,7 @@ Future<void> openGroupFocus(
   BuildContext context, {
   required String taskId,
   String? subTaskId,
-  required String scheduleSlotId,
+  String? scheduleSlotId,
 }) async {
   final repo = GroupRepository.create();
   try {

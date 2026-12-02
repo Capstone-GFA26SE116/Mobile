@@ -1,5 +1,6 @@
 import '../../groups/logic/group_focus_tracker.dart';
 import '../../focus/widgets/start_focus.dart';
+import '../../focus/widgets/focus_stop_bottom_sheet.dart';
 import '../../groups/screens/group_work_screen.dart';
 
 import 'dart:async';
@@ -470,12 +471,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                         session?.subTaskTitle ??
                             session?.taskTitle ??
                             'Focus session',
-                        'Open timer',
-                        () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const FocusScreen(),
-                          ),
+                        'Stop session',
+                        () => showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (_) => const FocusStopBottomSheet(),
                         ),
                       );
                     }
@@ -483,7 +484,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       return _focusCard(
                         'Group session in progress',
                         group.subTaskTitle ?? group.taskTitle,
-                        'Open timer',
+                        'Open timer to stop',
                         () => Navigator.push(
                           context,
                           MaterialPageRoute(

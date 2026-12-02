@@ -5,6 +5,7 @@ import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/token_refresher.dart';
 import '../../../core/services/storage_service.dart';
+import '../../groups/data/group_repository.dart';
 import '../../dashboard/models/dashboard_models.dart';
 import '../../projects/models/project_models.dart';
 import '../../projects/data/project_repository.dart';
@@ -12,6 +13,7 @@ import '../models/schedule_models.dart';
 
 typedef ScheduleRange = ({
   List<CalendarSlotModel> slots,
+  bool deadlinesIncomplete,
   Map<String, TaskModel> tasks,
   Map<String, ProjectModel> projects,
   Map<String, String> milestones,
@@ -108,28 +110,86 @@ class ScheduleRepository {
         })
         .toList();
     final projectRepo = ProjectRepository(apiClient: _apiClient);
+    var deadlinesIncomplete = false;
+    bool inRange(DateTime? due) =>
+        due != null && !due.isBefore(from) && due.isBefore(to);
+    try {
+      for (final project in await projectRepo.getProjects()) {
+        projectMap[project.id] = project;
+      }
+    } on Exception {
+      deadlinesIncomplete = true;
+    }
     final projectIds = slots
         .map((s) => s.projectId)
         .whereType<String>()
+        .followedBy(projectMap.keys)
         .toSet()
         .toList();
     for (var offset = 0; offset < projectIds.length; offset += 4) {
       await Future.wait(
         projectIds.skip(offset).take(4).map((id) async {
           try {
-            projectMap[id] = await projectRepo.getProject(id);
+            projectMap[id] ??= await projectRepo.getProject(id);
           } on Exception {
             /* Details can retry on tap. */
           }
           try {
             for (final task in await projectRepo.getProjectTasks(id)) {
               taskMap[task.id] = task;
+              final due = task.deadline;
+              if (inRange(due)) {
+                slots.add(
+                  CalendarSlotModel(
+                    id: 'deadline_${task.id}',
+                    source: 'Deadline',
+                    title: task.title,
+                    start: due!,
+                    end: due,
+                    taskDeadline: due,
+                    isAllDay: false,
+                    taskId: task.id,
+                    taskStatus: task.status,
+                    status: task.status,
+                    taskType: task.taskType,
+                    projectId: id,
+                    projectName: projectMap[id]?.name,
+                  ),
+                );
+              }
             }
           } on Exception {
-            // The detail sheet can load the selected task on demand.
+            deadlinesIncomplete = true;
           }
         }),
       );
+    }
+    try {
+      for (final task in await GroupRepository(
+        _apiClient.dio,
+        _aiDio,
+      ).myWork()) {
+        final due = task.deadline?.toLocal();
+        if (inRange(due)) {
+          slots.add(
+            CalendarSlotModel(
+              id: 'group_deadline_${task.taskId}',
+              source: 'Deadline',
+              title: task.title,
+              start: due!,
+              end: due,
+              taskDeadline: due,
+              isAllDay: false,
+              groupTaskId: task.taskId,
+              groupName: task.groupName,
+              status: task.status,
+              taskStatus: task.status,
+            ),
+          );
+        }
+      }
+    } on Exception {
+      deadlinesIncomplete = true;
     }
     // Put all-day calendar events first on their day.
     slots.sort((a, b) {
@@ -163,6 +223,7 @@ class ScheduleRepository {
     );
     return (
       slots: slots,
+      deadlinesIncomplete: deadlinesIncomplete,
       projects: projectMap,
       tasks: taskMap,
       milestones: milestones,

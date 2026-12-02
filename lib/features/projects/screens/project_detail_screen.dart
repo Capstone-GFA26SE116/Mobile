@@ -1508,9 +1508,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   ),
                   const SizedBox(height: 8),
 
-                  if (subtasks.isEmpty &&
-                      _subTasksMap.containsKey(task.id) &&
-                      !['done', 'skipped'].contains(task.status.toLowerCase()))
+                  if (!['done', 'skipped'].contains(task.status.toLowerCase()))
                     TextButton.icon(
                       onPressed: () => _startTask(task),
                       icon: const Icon(Icons.play_arrow),
