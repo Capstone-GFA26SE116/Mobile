@@ -109,6 +109,10 @@ class ScheduleRepository {
           return CalendarSlotModel.fromJson(data);
         })
         .toList();
+    final scheduledTaskIds = slots
+        .map((slot) => slot.taskId)
+        .whereType<String>()
+        .toSet();
     final projectRepo = ProjectRepository(apiClient: _apiClient);
     var deadlinesIncomplete = false;
     bool inRange(DateTime? due) =>
@@ -137,6 +141,37 @@ class ScheduleRepository {
           try {
             for (final task in await projectRepo.getProjectTasks(id)) {
               taskMap[task.id] = task;
+              final fixedStart = task.fixedStart?.toLocal();
+              final fixedEnd = task.fixedEnd?.toLocal();
+              if (task.taskType.toLowerCase() == 'fixed' &&
+                  !scheduledTaskIds.contains(task.id) &&
+                  !const {
+                    'skipped',
+                    'cancelled',
+                    'canceled',
+                  }.contains(task.status.toLowerCase()) &&
+                  fixedStart != null &&
+                  fixedEnd != null &&
+                  fixedStart.isBefore(to) &&
+                  fixedEnd.isAfter(from) &&
+                  fixedEnd.isAfter(fixedStart)) {
+                slots.add(
+                  CalendarSlotModel(
+                    id: 'task_${task.id}',
+                    source: 'FixedTask',
+                    title: task.title,
+                    start: fixedStart,
+                    end: fixedEnd,
+                    isAllDay: false,
+                    taskId: task.id,
+                    taskStatus: task.status,
+                    status: task.status,
+                    taskType: task.taskType,
+                    projectId: id,
+                    projectName: projectMap[id]?.name,
+                  ),
+                );
+              }
               final due = task.deadline;
               if (inRange(due)) {
                 slots.add(

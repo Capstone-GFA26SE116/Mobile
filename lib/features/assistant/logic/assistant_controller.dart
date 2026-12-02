@@ -1,3 +1,5 @@
+import '../../schedule/data/calendar_changes.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../../schedule/data/reshuffle_repository.dart';
@@ -40,6 +42,7 @@ class AssistantController extends ChangeNotifier {
   static const String undoWord = 'Hoàn tác';
   static const Set<TurnActionType> reshuffleTypes = {
     TurnActionType.insertBlock,
+    TurnActionType.addAppointment,
     TurnActionType.postpone,
     TurnActionType.catchUp,
   };
@@ -158,6 +161,7 @@ class AssistantController extends ChangeNotifier {
     _emotion = AvatarEmotion.thinking;
     notifyListeners();
     final failed = await _reshuffle.undo(undo);
+    CalendarChanges.instance.invalidate();
     if (generation != _generation) return;
     await _say(
       failed == 0
@@ -325,6 +329,7 @@ class AssistantController extends ChangeNotifier {
     notifyListeners();
     try {
       final done = await _commands.run(action, plan: plan);
+      CalendarChanges.instance.invalidate();
       if (generation != _generation) return;
       await _say(done, AvatarEmotion.happy);
     } on CommandException catch (e) {
@@ -365,7 +370,7 @@ class AssistantController extends ChangeNotifier {
       _domainId ??= _domains.isEmpty ? null : _domains.first.id;
       if (_projectId == null || _domainId == null) {
         return _say(
-          'Bạn cần có ít nhất một dự án để thêm việc gấp.',
+          'Bạn cần ít nhất một dự án và một loại việc để lưu lịch.',
           AvatarEmotion.sad,
         );
       }
@@ -470,6 +475,7 @@ class AssistantController extends ChangeNotifier {
     notifyListeners();
     try {
       final result = await run();
+      CalendarChanges.instance.invalidate();
       if (generation != _generation) return;
       _undo = result.undo.isEmpty ? null : result.undo;
       final partly = result.failed > 0

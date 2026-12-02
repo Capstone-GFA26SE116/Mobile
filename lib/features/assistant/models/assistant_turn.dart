@@ -94,6 +94,9 @@ enum TurnActionType {
   extendTimer,
   approveProposal,
   insertBlock,
+  addAppointment,
+  updateAppointment,
+  deleteAppointment,
   postpone,
   catchUp,
 }
@@ -105,6 +108,9 @@ class TurnAction {
     'stop_timer': TurnActionType.stopTimer,
     'extend_timer': TurnActionType.extendTimer,
     'approve_proposal': TurnActionType.approveProposal,
+    'add_appointment': TurnActionType.addAppointment,
+    'update_appointment': TurnActionType.updateAppointment,
+    'delete_appointment': TurnActionType.deleteAppointment,
     'insert_block': TurnActionType.insertBlock,
     'postpone': TurnActionType.postpone,
     'catch_up': TurnActionType.catchUp,
@@ -123,6 +129,10 @@ class TurnAction {
 
   /// FR-22d: the proposal of an insertBlock / postpone / catchUp action.
   final InsertPreview? insert;
+  final DateTime? appointmentStart;
+  final DateTime? appointmentEnd;
+  final DateTime? previousStart;
+  final DateTime? previousEnd;
   final PostponePreview? postponed;
   final CatchUpPreview? catchUp;
 
@@ -136,6 +146,10 @@ class TurnAction {
     this.minutes,
     this.proposalId,
     this.insert,
+    this.appointmentStart,
+    this.appointmentEnd,
+    this.previousStart,
+    this.previousEnd,
     this.postponed,
     this.catchUp,
   });
@@ -149,6 +163,8 @@ class TurnAction {
       throw UnknownActionException('Unknown action: ${json['type']}');
     }
     final preview = json['preview'] as Map<String, dynamic>?;
+    DateTime? time(String field) =>
+        DateTime.tryParse(json[field] as String? ?? '');
     final action = TurnAction(
       type: type,
       taskId: json['task_id'] as String?,
@@ -158,7 +174,14 @@ class TurnAction {
       stopReason: json['stop_reason'] as String?,
       minutes: json['minutes'] as int?,
       proposalId: json['proposal_id'] as String?,
-      insert: type == TurnActionType.insertBlock && preview != null
+      appointmentStart: time('appointment_start'),
+      appointmentEnd: time('appointment_end'),
+      previousStart: time('previous_start'),
+      previousEnd: time('previous_end'),
+      insert:
+          (type == TurnActionType.insertBlock ||
+                  type == TurnActionType.addAppointment) &&
+              preview != null
           ? InsertPreview.fromJson(preview)
           : null,
       postponed: type == TurnActionType.postpone && preview != null
@@ -175,7 +198,21 @@ class TurnAction {
       TurnActionType.extendTimer =>
         action.slotId != null && action.minutes != null,
       TurnActionType.approveProposal => action.proposalId != null,
-      TurnActionType.insertBlock => action.insert != null,
+      TurnActionType.insertBlock ||
+      TurnActionType.addAppointment => action.insert != null,
+      TurnActionType.updateAppointment =>
+        action.taskId != null &&
+            action.taskTitle != null &&
+            action.previousStart != null &&
+            action.previousEnd != null &&
+            action.appointmentStart != null &&
+            action.appointmentEnd != null &&
+            action.appointmentEnd!.isAfter(action.appointmentStart!),
+      TurnActionType.deleteAppointment =>
+        action.taskId != null &&
+            action.taskTitle != null &&
+            action.previousStart != null &&
+            action.previousEnd != null,
       TurnActionType.postpone => action.postponed?.move != null,
       TurnActionType.catchUp => action.catchUp?.moves.isNotEmpty ?? false,
     };

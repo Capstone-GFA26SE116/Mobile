@@ -1,3 +1,4 @@
+import '../../schedule/data/calendar_changes.dart';
 import '../../groups/logic/group_focus_tracker.dart';
 import '../../focus/widgets/start_focus.dart';
 import '../../focus/widgets/focus_stop_bottom_sheet.dart';
@@ -56,12 +57,14 @@ class _DashboardScreenState extends State<DashboardScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     FocusSessionController().changes.addListener(_loadAllData);
+    CalendarChanges.instance.addListener(_loadAllData);
     _loadAllData();
   }
 
   @override
   void dispose() {
     FocusSessionController().changes.removeListener(_loadAllData);
+    CalendarChanges.instance.removeListener(_loadAllData);
     WidgetsBinding.instance.removeObserver(this);
     _tickTimer?.cancel();
     _scrollController.dispose();

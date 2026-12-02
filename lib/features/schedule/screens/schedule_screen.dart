@@ -1,3 +1,4 @@
+import '../data/calendar_changes.dart';
 import '../models/slot_appearance.dart';
 import '../../../core/network/api_client.dart';
 import 'slot_work_details.dart';
@@ -73,6 +74,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   void dispose() {
     GroupFocusTracker.instance.removeListener(_refreshFocusActions);
     FocusSessionController().changes.removeListener(_loadSchedule);
+    CalendarChanges.instance.removeListener(_loadSchedule);
     super.dispose();
   }
 
@@ -81,6 +83,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     super.initState();
     GroupFocusTracker.instance.addListener(_refreshFocusActions);
     FocusSessionController().changes.addListener(_loadSchedule);
+    CalendarChanges.instance.addListener(_loadSchedule);
     _loadSchedule();
   }
 
