@@ -211,6 +211,56 @@ void main() {
   });
 
   group('CommandRepository', () {
+    test('updates only the times of the confirmed fixed appointment', () async {
+      final start = DateTime.now().toUtc().add(const Duration(days: 2));
+      final end = start.add(const Duration(hours: 1));
+      final next = start.add(const Duration(hours: 2));
+      final adapter = _FakeAdapter((request) async => _json(200, {
+        'title': 'Họp khách',
+        'taskType': 'Fixed',
+        'domainId': 'domain-1',
+        'status': 'ToDo',
+        'fixedStart': start.toIso8601String(),
+        'fixedEnd': end.toIso8601String(),
+      }));
+      final command = CommandRepository(_dio(adapter), OverrunRepository(Dio(), Dio()));
+
+      await command.run(TurnAction(
+        type: TurnActionType.updateAppointment,
+        taskId: 't1',
+        taskTitle: 'Họp khách',
+        previousStart: start,
+        previousEnd: end,
+        appointmentStart: next,
+        appointmentEnd: next.add(const Duration(hours: 1)),
+      ));
+
+      expect(adapter.requests.map((r) => r.method), ['GET', 'PUT']);
+      expect(adapter.requests.last.data['domainId'], 'domain-1');
+      expect(adapter.requests.last.data['fixedStart'], next.toIso8601String());
+    });
+
+    test('refuses to delete a fixed appointment changed after preview', () async {
+      final start = DateTime.now().toUtc().add(const Duration(days: 2));
+      final end = start.add(const Duration(hours: 1));
+      final adapter = _FakeAdapter((request) async => _json(200, {
+        'title': 'Đã đổi tên',
+        'taskType': 'Fixed',
+        'fixedStart': start.toIso8601String(),
+        'fixedEnd': end.toIso8601String(),
+      }));
+      final command = CommandRepository(_dio(adapter), OverrunRepository(Dio(), Dio()));
+
+      await expectLater(command.run(TurnAction(
+        type: TurnActionType.deleteAppointment,
+        taskId: 't1',
+        taskTitle: 'Họp khách',
+        previousStart: start,
+        previousEnd: end,
+      )), throwsA(isA<CommandException>()));
+      expect(adapter.requests.map((r) => r.method), ['GET']);
+    });
+
     test('start_timer posts the task and the slot', () async {
       final backend = _FakeAdapter((_) async => _json(200, {'sessionId': 'x'}));
       final repo = CommandRepository(_dio(backend), OverrunRepository(Dio(), Dio()));

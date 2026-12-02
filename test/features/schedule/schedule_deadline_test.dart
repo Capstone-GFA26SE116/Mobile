@@ -12,6 +12,7 @@ class _CalendarClient implements ApiClient {
   _CalendarClient(
     DateTime deadline, {
     bool scheduled = true,
+    bool fixed = false,
     DateTime? groupDue,
   }) {
     dio.interceptors.add(
@@ -88,8 +89,10 @@ class _CalendarClient implements ApiClient {
                 'id': 't',
                 'projectId': 'p',
                 'title': 'Wireframes',
-                'deadline': deadline.toUtc().toIso8601String(),
+                if (!fixed) 'deadline': deadline.toUtc().toIso8601String(),
+                if (fixed) 'taskType': 'Fixed',
                 'fixedStart': deadline.toIso8601String(),
+                if (fixed) 'fixedEnd': deadline.add(const Duration(hours: 1)).toIso8601String(),
                 'estimatedMinutes': 46,
                 'milestoneId': 'm',
               },
@@ -109,6 +112,20 @@ class _CalendarClient implements ApiClient {
 }
 
 void main() {
+  test('a fixed appointment appears even when it has no schedule slot', () async {
+    final start = DateTime(2026, 12, 3, 7);
+    final repo = ScheduleRepository(
+      apiClient: _CalendarClient(start, scheduled: false, fixed: true),
+    );
+    final range = await repo.getCalendarRange(
+      DateTime(2026, 12, 3), DateTime(2026, 12, 4),
+    );
+    final appointment = range.slots.single;
+    expect(appointment.source, 'FixedTask');
+    expect(appointment.start, start);
+    expect(appointment.end, start.add(const Duration(hours: 1)));
+  });
+
   test(
     'unscheduled task has one deadline marker with zero scheduled duration',
     () async {

@@ -9,7 +9,14 @@ import '../models/assistant_turn.dart';
 import '../models/briefing.dart';
 
 /// [quotaExceeded] is 429 and [noPlan] is 409 `no_active_plan` (FR-22 section 1).
-enum AssistantErrorKind { unauthorized, quotaExceeded, noPlan, network, server }
+enum AssistantErrorKind {
+  unauthorized,
+  quotaExceeded,
+  noPlan,
+  planLocked,
+  network,
+  server,
+}
 
 /// A failure the avatar reads aloud. There is no fake-data fallback (plan decision #7).
 class AssistantException implements Exception {
@@ -18,17 +25,19 @@ class AssistantException implements Exception {
   const AssistantException(this.kind);
 
   String get message => switch (kind) {
-        AssistantErrorKind.unauthorized => 'Phiên đăng nhập hết hạn, bạn đăng nhập lại nhé.',
-        AssistantErrorKind.quotaExceeded =>
-          // FR-22b: familiar questions are answered without using a call, so a 429 means
-          // this sentence needed the LLM. Point to questions that still work.
-          'Câu này cần dùng AI mà bạn đã hết lượt của kỳ này. Bạn thử hỏi kiểu “Hôm nay tôi nên làm gì?” hay “Chiều nay tôi có lịch gì?” nhé.',
-        AssistantErrorKind.noPlan =>
-          'Bạn chưa có gói dịch vụ đang dùng nên mình chưa trả lời được câu này.',
-        AssistantErrorKind.network ||
-        AssistantErrorKind.server =>
-          'Mình chưa kết nối được máy chủ, thử lại sau nhé.',
-      };
+    AssistantErrorKind.unauthorized =>
+      'Phiên đăng nhập hết hạn, bạn đăng nhập lại nhé.',
+    AssistantErrorKind.quotaExceeded =>
+      // FR-22b: familiar questions are answered without using a call, so a 429 means
+      // this sentence needed the LLM. Point to questions that still work.
+      'Câu này cần dùng AI mà bạn đã hết lượt của kỳ này. Bạn thử hỏi kiểu “Hôm nay tôi nên làm gì?” hay “Chiều nay tôi có lịch gì?” nhé.',
+    AssistantErrorKind.noPlan =>
+      'Bạn chưa có gói dịch vụ đang dùng nên mình chưa trả lời được câu này.',
+    AssistantErrorKind.planLocked =>
+      'Gói hiện tại chưa có quyền dùng AI Assistant.',
+    AssistantErrorKind.network || AssistantErrorKind.server =>
+      'Mình chưa kết nối được máy chủ, thử lại sau nhé.',
+  };
 
   @override
   String toString() => 'AssistantException($kind)';
@@ -41,23 +50,25 @@ class AssistantRepository {
 
   /// [dio] is for tests (plan decision #9); without it a Dio pointed at the AI service is created.
   AssistantRepository({Dio? dio, StorageService? storageService})
-      : _aiDio = dio ??
-            Dio(
-              BaseOptions(
-                baseUrl: AppConfig.aiServiceUrl,
-                connectTimeout: const Duration(seconds: 10),
-                receiveTimeout: const Duration(seconds: 15),
-                headers: {'Accept': 'application/json'},
-              ),
+    : _aiDio =
+          dio ??
+          Dio(
+            BaseOptions(
+              baseUrl: AppConfig.aiServiceUrl,
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 15),
+              headers: {'Accept': 'application/json'},
             ),
-        _storageService = storageService ?? StorageService() {
+          ),
+      _storageService = storageService ?? StorageService() {
     _aiDio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           final token = await _storageService.getAccessToken();
           if (token != null && token.isNotEmpty) {
-            options.headers['Authorization'] =
-                token.startsWith('Bearer ') ? token : 'Bearer $token';
+            options.headers['Authorization'] = token.startsWith('Bearer ')
+                ? token
+                : 'Bearer $token';
           }
           return handler.next(options);
         },
@@ -124,11 +135,21 @@ class AssistantRepository {
   }
 
   static AssistantErrorKind _kindOf(DioException e) {
-    debugPrint('[assistant] ${e.requestOptions.path} failed: '
-        '${e.response?.statusCode ?? e.type.name} ${e.response?.data ?? ''}');
+    debugPrint(
+      '[assistant] ${e.requestOptions.path} failed: '
+      '${e.response?.statusCode ?? e.type.name} ${e.response?.data ?? ''}',
+    );
     switch (e.response?.statusCode) {
       case 401:
         return AssistantErrorKind.unauthorized;
+      case 403:
+        final data = e.response?.data;
+        if (data is Map &&
+            data['detail'] is Map &&
+            (data['detail'] as Map)['code'] == 'plan_feature_locked') {
+          return AssistantErrorKind.planLocked;
+        }
+        return AssistantErrorKind.server;
       case 409:
         return AssistantErrorKind.noPlan;
       case 429:

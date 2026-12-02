@@ -91,6 +91,8 @@ class ReshuffleCard extends StatelessWidget {
   }
 
   String _title() => switch (action.type) {
+    TurnActionType.addAppointment =>
+      'Cuộc hẹn: ${action.insert!.title} · ${_dm(action.insert!.start)} ${_span(action.insert!.start, action.insert!.end)}',
     TurnActionType.insertBlock =>
       'Việc gấp: ${action.insert!.title} · ${_dm(action.insert!.start)} ${_span(action.insert!.start, action.insert!.end)}',
     TurnActionType.postpone => 'Để mai: ${action.postponed!.taskTitle}',

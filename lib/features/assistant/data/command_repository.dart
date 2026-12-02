@@ -70,7 +70,11 @@ class CommandRepository {
             ApiEndpoints.approveProposal(action.proposalId!),
           );
           return 'Đã duyệt lịch đề xuất. Các khung giờ đã lên lịch của bạn.';
-        case TurnActionType.insertBlock ||
+        case TurnActionType.updateAppointment ||
+            TurnActionType.deleteAppointment:
+          return await _changeAppointment(action);
+        case TurnActionType.addAppointment ||
+            TurnActionType.insertBlock ||
             TurnActionType.postpone ||
             TurnActionType.catchUp:
           // FR-22d runs through AssistantController with ReshuffleRepository.
@@ -94,6 +98,57 @@ class CommandRepository {
     }
   }
 
+  Future<String> _changeAppointment(TurnAction action) async {
+    final path = ApiEndpoints.taskDetail(action.taskId!);
+    final data = (await _backend.get<dynamic>(path)).data;
+    DateTime? time(Object? value) =>
+        value is String ? DateTime.tryParse(value) : null;
+    final currentStart = data is Map ? time(data['fixedStart']) : null;
+    final currentEnd = data is Map ? time(data['fixedEnd']) : null;
+    if (data is! Map ||
+        data['taskType'] != 'Fixed' ||
+        data['title'] != action.taskTitle ||
+        data['status'] == 'Skipped' ||
+        data['status'] == 'Done' ||
+        data['status'] == 'InProgress' ||
+        currentStart == null ||
+        currentStart.isBefore(DateTime.now()) ||
+        !currentStart.isAtSameMomentAs(action.previousStart!) ||
+        currentEnd == null ||
+        !currentEnd.isAtSameMomentAs(action.previousEnd!)) {
+      throw const CommandException(
+        'Cuộc hẹn đã thay đổi hoặc không còn chỉnh được. Bạn xem lại lịch nhé.',
+      );
+    }
+    if (action.type == TurnActionType.deleteAppointment) {
+      await _backend.delete<dynamic>(path);
+      return 'Đã xóa ${action.taskTitle}.';
+    }
+    if (action.appointmentStart!.isBefore(DateTime.now())) {
+      throw const CommandException('Giờ mới đã qua. Bạn chọn giờ khác nhé.');
+    }
+    await _backend.put<dynamic>(
+      path,
+      data: {
+        for (final key in [
+          'title',
+          'description',
+          'taskType',
+          'status',
+          'domainId',
+          'milestoneId',
+          'deadline',
+          'estimatedMinutes',
+          'aiEstimatedMinutes',
+        ])
+          key: data[key],
+        'fixedStart': action.appointmentStart!.toUtc().toIso8601String(),
+        'fixedEnd': action.appointmentEnd!.toUtc().toIso8601String(),
+      },
+    );
+    return 'Đã cập nhật ${action.taskTitle}.';
+  }
+
   static String _failure(TurnActionType type, int? status) {
     if (status == 401) return 'Phiên đăng nhập hết hạn, bạn đăng nhập lại nhé.';
     if (type == TurnActionType.startTimer && status == 409) {
@@ -110,6 +165,9 @@ class CommandRepository {
       TurnActionType.approveProposal =>
         'Mình chưa duyệt được lịch này, bạn xem trên màn Lịch nhé.',
       TurnActionType.extendTimer ||
+      TurnActionType.addAppointment ||
+      TurnActionType.updateAppointment ||
+      TurnActionType.deleteAppointment ||
       TurnActionType.insertBlock ||
       TurnActionType.postpone ||
       TurnActionType.catchUp =>
