@@ -15,6 +15,8 @@ enum AssistantErrorKind {
   noPlan,
   planLocked,
   network,
+  timeout,
+  aiUnavailable,
   server,
 }
 
@@ -35,8 +37,14 @@ class AssistantException implements Exception {
       'Bạn chưa có gói dịch vụ đang dùng nên mình chưa trả lời được câu này.',
     AssistantErrorKind.planLocked =>
       'Gói hiện tại chưa có quyền dùng AI Assistant.',
-    AssistantErrorKind.network || AssistantErrorKind.server =>
+    AssistantErrorKind.network =>
       'Mình chưa kết nối được máy chủ, thử lại sau nhé.',
+    AssistantErrorKind.timeout =>
+      'Máy chủ phản hồi quá lâu. Bạn thử gửi lại câu vừa rồi nhé.',
+    AssistantErrorKind.aiUnavailable =>
+      'AI đang tạm thời không phản hồi. Bạn thử lại sau nhé.',
+    AssistantErrorKind.server =>
+      'Máy chủ chưa xử lý được yêu cầu. Bạn thử lại sau nhé.',
   };
 
   @override
@@ -110,6 +118,8 @@ class AssistantRepository {
     try {
       response = await _aiDio.post(
         ApiEndpoints.aiAssistantTurn,
+        // Allow time for the primary call and its configured fallback.
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
         data: {
           'text': text,
           'language': 'vi',
@@ -137,7 +147,7 @@ class AssistantRepository {
   static AssistantErrorKind _kindOf(DioException e) {
     debugPrint(
       '[assistant] ${e.requestOptions.path} failed: '
-      '${e.response?.statusCode ?? e.type.name} ${e.response?.data ?? ''}',
+      '${e.response?.statusCode ?? e.type.name}',
     );
     switch (e.response?.statusCode) {
       case 401:
@@ -154,8 +164,16 @@ class AssistantRepository {
         return AssistantErrorKind.noPlan;
       case 429:
         return AssistantErrorKind.quotaExceeded;
+      case 502:
+      case 503:
+        return AssistantErrorKind.aiUnavailable;
+      case 504:
+        return AssistantErrorKind.timeout;
     }
     return switch (e.type) {
+      DioExceptionType.connectionTimeout ||
+      DioExceptionType.sendTimeout ||
+      DioExceptionType.receiveTimeout => AssistantErrorKind.timeout,
       DioExceptionType.badResponse => AssistantErrorKind.server,
       _ => AssistantErrorKind.network,
     };
