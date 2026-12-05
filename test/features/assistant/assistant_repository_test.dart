@@ -107,11 +107,24 @@ void main() {
     );
   });
 
-  test('timeout → network', () async {
+  test('timeout → timeout', () async {
     final adapter = _FakeAdapter(
       (options) async => throw DioException(
         requestOptions: options,
         type: DioExceptionType.connectionTimeout,
+      ),
+    );
+    await expectLater(
+      _repository(adapter).getTodayBriefing(),
+      _throwsKind(AssistantErrorKind.timeout),
+    );
+  });
+
+  test('connection error keeps the network message', () async {
+    final adapter = _FakeAdapter(
+      (options) async => throw DioException(
+        requestOptions: options,
+        type: DioExceptionType.connectionError,
       ),
     );
     await expectLater(
@@ -236,7 +249,9 @@ void main() {
       (409, AssistantErrorKind.noPlan),
       (422, AssistantErrorKind.server),
       (429, AssistantErrorKind.quotaExceeded),
-      (502, AssistantErrorKind.server),
+      (502, AssistantErrorKind.aiUnavailable),
+      (503, AssistantErrorKind.aiUnavailable),
+      (504, AssistantErrorKind.timeout),
     ]) {
       test('$status → ${kind.name}', () async {
         final adapter = _FakeAdapter.json(status, {'detail': 'x'});
@@ -247,7 +262,7 @@ void main() {
       });
     }
 
-    test('timeout → network', () async {
+    test('timeout → timeout', () async {
       final adapter = _FakeAdapter(
         (options) async => throw DioException(
           requestOptions: options,
@@ -256,7 +271,7 @@ void main() {
       );
       await expectLater(
         _repository(adapter).turn('Hôm nay tôi nên làm gì?', const []),
-        _throwsKind(AssistantErrorKind.network),
+        _throwsKind(AssistantErrorKind.timeout),
       );
     });
 

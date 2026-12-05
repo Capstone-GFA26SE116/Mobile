@@ -30,6 +30,8 @@ class AssistantController extends ChangeNotifier {
     AssistantErrorKind.quotaExceeded,
     AssistantErrorKind.noPlan,
     AssistantErrorKind.network,
+    AssistantErrorKind.timeout,
+    AssistantErrorKind.aiUnavailable,
     AssistantErrorKind.server,
   };
 
